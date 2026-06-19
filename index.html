@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Life Navigator AI — Landing</title>
+
+  <!-- INLINE CSS (styles.css merged) -->
+  <style>
+    :root{
+      --bg1:#030315; --bg2:#071028;
+      --accent:#7be2ff; --accent2:#ff80d0; --accent3:#9b7bff;
+      --text:#e8f6ff;
+      --glass: rgba(255,255,255,0.04);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial}
+    body{
+      background:
+        radial-gradient(900px 500px at 10% 10%, rgba(123,226,255,0.035), transparent 8%),
+        radial-gradient(700px 420px at 90% 85%, rgba(155,123,255,0.03), transparent 8%),
+        linear-gradient(180deg,var(--bg1),var(--bg2));
+      color:var(--text);
+      overflow:hidden;
+      -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+    }
+    #stars{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block}
+    .wrap{position:relative;z-index:3;min-height:100vh;padding:36px 48px;display:flex;flex-direction:column;gap:18px}
+    .topline{display:flex;justify-content:space-between;align-items:center;opacity:.95}
+    .brand{font-weight:800;font-size:18px;letter-spacing:-0.02em}
+    .accent-word{background:linear-gradient(90deg,var(--accent),var(--accent3));-webkit-background-clip:text;background-clip:text;color:transparent}
+    .tag{font-size:13px;opacity:0.9}
+    .layout{display:grid;grid-template-columns:1fr 640px;gap:36px;align-items:center;margin-top:18px}
+    .left-col{padding:28px;background:linear-gradient(180deg, rgba(255,255,255,0.015), rgba(255,255,255,0.01));border-radius:20px;border:1px solid var(--glass);backdrop-filter:blur(8px)}
+    .visual{position:relative;height:640px;border-radius:20px;overflow:visible;display:block;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0));box-shadow:0 30px 90px rgba(2,6,23,0.6)}
+    h1.hero{font-size:44px;line-height:1.02;margin:6px 0 12px;font-weight:900;letter-spacing:-0.02em}
+    .hero-strong{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+    .lead{opacity:0.85;font-size:15px;margin-bottom:18px}
+    .cta-row{display:flex;gap:14px;align-items:center}
+    .cta-btn{
+      padding:16px 28px;border-radius:14px;border:none;font-weight:800;font-size:15px;cursor:pointer;
+      background:linear-gradient(90deg,#ff6fb5,#6b8bff);
+      color:#06121a; box-shadow:0 18px 50px rgba(123,92,255,0.12); transition:transform .18s ease, box-shadow .18s ease;
+    }
+    .cta-btn:hover{transform:translateY(-4px);box-shadow:0 30px 70px rgba(123,92,255,0.16)}
+    .ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:12px 18px;border-radius:12px;font-weight:700;cursor:pointer;color:var(--text)}
+    .mini-features{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:22px}
+    .mini-features .f{background:rgba(255,255,255,0.02);padding:12px;border-radius:10px;font-weight:600;font-size:13px}
+    .mini-features .f span{display:block;font-size:13px;opacity:0.8;margin-top:6px;font-weight:500}
+    .foot{margin-top:20px;font-size:13px;opacity:.8}
+    .orbit{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;border:1px dashed rgba(255,255,255,0.02);pointer-events:none}
+    .orbit-1{width:360px;height:360px}
+    .orbit-2{width:480px;height:480px}
+    .orbit-3{width:600px;height:600px}
+    .orbit-4{width:720px;height:720px}
+    .orbit-5{width:860px;height:860px}
+    @keyframes slow-spin{from{transform:translate(-50%,-50%) rotate(0deg)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+    .galaxy-rays{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:520px;height:520px;border-radius:50%;z-index:0;
+      background:
+        radial-gradient(circle, rgba(255,255,255,0.02) 0%, transparent 40%),
+        repeating-linear-gradient(0deg, rgba(255,255,255,0.02) 0 2px, transparent 2px 20px);
+      mix-blend-mode:screen; opacity:0.9; filter:blur(6px); animation:rotate-rays 28s linear infinite reverse;
+    }
+    @keyframes rotate-rays{from{transform:translate(-50%,-50%) rotate(0deg)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+    .galaxy-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:240px;height:240px;border-radius:50%;background:radial-gradient(circle at 50% 40%, rgba(255,255,255,0.06), transparent 28%);filter:blur(28px);z-index:2}
+    .orbiter{position:absolute;left:50%;top:50%;width:calc(var(--size) + var(--r));height:calc(var(--size) + var(--r));transform-origin:center;pointer-events:none;border-radius:50%;
+      animation-name:orbiter-rot; animation-timing-function:linear; animation-iteration-count:infinite;
+      display:flex;align-items:center;justify-content:flex-start;
+    }
+    @keyframes orbiter-rot{from{transform:translate(-50%,-50%) rotate(0deg)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+    .planet{width:var(--size);height:var(--size);border-radius:50%;position:relative;left:calc(50%);transform:translateX(calc(var(--r)));display:flex;align-items:center;justify-content:center;box-shadow:0 20px 60px rgba(0,0,0,0.6)}
+    .planet .surface{width:100%;height:100%;border-radius:50%;position:relative;z-index:3;box-shadow:inset -12px -10px 36px rgba(0,0,0,0.45)}
+    .planet .atmo{position:absolute;inset:6%;border-radius:50%;z-index:4;mix-blend-mode:screen;filter:blur(6px);pointer-events:none}
+    .planet .ring{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotateX(70deg) rotate(10deg);z-index:1;border-radius:50%;pointer-events:none}
+    .p-a .surface{background:linear-gradient(160deg,#ffd36e,#ff914f); animation:spin-surface 22s linear infinite;}
+    .p-a .atmo{background:radial-gradient(circle at 40% 30%, rgba(255,255,255,0.12), transparent 18%)}
+    .p-b .surface{background:repeating-linear-gradient(0deg,#8fe7ff 0 8%, #6fbbe6 8% 16%, #7dbce8 16% 24%), linear-gradient(180deg,#7be2ff,#9b7bff); animation:spin-surface 40s linear infinite reverse;}
+    .p-b .ring{width:420px;height:40px;background:linear-gradient(90deg, rgba(255,255,255,0.06), rgba(255,210,150,0.05), rgba(255,255,255,0.02));filter:blur(.8px);box-shadow:0 12px 30px rgba(0,0,0,0.6)}
+    .p-c .surface{background:linear-gradient(160deg,#e8ffff,#6fd9ff 60%, #2fb8d9); animation:spin-surface 30s linear infinite;}
+    .p-d .surface{background:linear-gradient(160deg,#b8ffb8,#3ad29f); animation:spin-surface 20s linear infinite;}
+    .p-d .atmo.thin{inset:8%;background:radial-gradient(circle at 40% 30%, rgba(255,255,255,0.12), transparent 22%);filter:blur(3px)}
+    .p-e .surface{background:linear-gradient(180deg,#cfcfcf,#9e9e9e); animation:spin-surface 18s linear infinite reverse;}
+    .p-f .surface{background:linear-gradient(180deg,#f1f1f1,#bdbdbd); animation:spin-surface 12s linear infinite;}
+    @keyframes spin-surface{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+    .branch-icon{width:var(--size);height:var(--size);display:flex;align-items:center;justify-content:center;border-radius:10px;background:rgba(255,255,255,0.03);box-shadow:0 6px 18px rgba(0,0,0,0.45);transform:translateX(calc(var(--r)));}
+    .icon-orb{display:flex;align-items:center;justify-content:flex-start}
+    @media (max-width:1200px){
+      .layout{grid-template-columns:1fr 520px}
+      .visual{height:560px}
+    }
+    @media (max-width:880px){
+      .layout{grid-template-columns:1fr;gap:18px}
+      .visual{order:-1;height:420px}
+      .left-col{padding:18px}
+      h1.hero{font-size:32px}
+    }
+    @media (max-width:520px){
+      .visual{display:none}
+      .wrap{padding:18px}
+      .mini-features{grid-template-columns:1fr}
+      h1.hero{font-size:26px}
+    }
+  </style>
+</head>
+
+<body>
+  <canvas id="stars"></canvas>
+
+  <div class="wrap">
+    <header class="topline">
+      <div class="brand">Life <span class="accent-word">Navigator</span> AI</div>
+      <div class="tag">Powered by <strong>NeuroChamp</strong></div>
+    </header>
+
+    <main class="layout">
+      <section class="left-col">
+        <h1 class="hero">Navigate<br><span class="hero-strong">your skills</span> — <span class="hero-strong">shape</span> your future</h1>
+        <p class="lead">AI-driven roadmaps, skill-maps, and streak-based milestones to guide every step — all wrapped in a cosmic UI that inspires exploration.</p>
+
+        <div class="cta-row">
+          <button class="cta-btn" id="startBtn">Start Your Journey</button>
+          <button class="ghost" id="demoBtn">Quick Tour</button>
+        </div>
+
+        <div class="mini-features">
+          <div class="f"><strong>Personal roadmap</strong><span>Tailored steps for immediate growth</span></div>
+          <div class="f"><strong>Skill Navigator</strong><span>Know what to learn next</span></div>
+          <div class="f"><strong>Progress Galaxy</strong><span>Visual streaks & rewards</span></div>
+        </div>
+
+        <footer class="foot">© <span id="yr"></span> · Powered by <strong>NeuroChamp</strong></footer>
+      </section>
+
+      <!-- RIGHT SIDE VISUAL -->
+      <aside class="visual">
+        <div class="orbit orbit-1"></div>
+        <div class="orbit orbit-2"></div>
+        <div class="orbit orbit-3"></div>
+        <div class="orbit orbit-4"></div>
+        <div class="orbit orbit-5"></div>
+
+        <div class="galaxy-rays"></div>
+        <div class="galaxy-center"></div>
+
+        <div class="orbiter" style="--r:150px; --size:150px; --dur:48s; --dir:reverse;">
+          <div class="planet p-a"><span class="surface"></span><span class="atmo"></span></div>
+        </div>
+
+        <div class="orbiter" style="--r:220px; --size:110px; --dur:72s; --dir:reverse;">
+          <div class="planet p-b"><span class="surface"></span><span class="ring"></span></div>
+        </div>
+
+        <div class="orbiter" style="--r:300px; --size:86px; --dur:100s; --dir:reverse;">
+          <div class="planet p-c"><span class="surface"></span></div>
+        </div>
+
+        <div class="orbiter" style="--r:90px; --size:96px; --dur:36s; --dir:reverse;">
+          <div class="planet p-d"><span class="surface"></span><span class="atmo thin"></span></div>
+        </div>
+
+        <div class="orbiter" style="--r:360px; --size:64px; --dur:84s; --dir:reverse;">
+          <div class="planet p-e"><span class="surface"></span></div>
+        </div>
+
+        <div class="orbiter" style="--r:420px; --size:42px; --dur:120s; --dir:reverse;">
+          <div class="planet p-f"><span class="surface"></span></div>
+        </div>
+
+        <!-- Branch Icons -->
+        <div class="orbiter icon-orb" style="--r:130px; --size:48px; --dur:56s; --dir:reverse;">
+          <div class="branch-icon">
+            <svg viewBox="0 0 24 24" width="28" height="28" stroke="white" fill="none"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          </div>
+        </div>
+
+        <div class="orbiter icon-orb" style="--r:190px; --size:48px; --dur:86s; --dir:reverse;">
+          <div class="branch-icon">
+            <svg viewBox="0 0 24 24" width="28" height="28" stroke="white" fill="none"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10"/></svg>
+          </div>
+        </div>
+
+        <div class="orbiter icon-orb" style="--r:250px; --size:48px; --dur:98s; --dir:reverse;">
+          <div class="branch-icon">
+            <svg viewBox="0 0 24 24" width="28" height="28" stroke="white" fill="none"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83"/></svg>
+          </div>
+        </div>
+
+      </aside>
+    </main>
+  </div>
+
+  <!-- INLINE JS (script.js merged) -->
+  <script>
+    const cvs = document.getElementById('stars');
+    const ctx = cvs.getContext('2d');
+    let w = cvs.width = innerWidth;
+    let h = cvs.height = innerHeight;
+
+    function rand(min,max){return Math.random()*(max-min)+min}
+    function int(n){return Math.floor(n)}
+
+    let stars = [];
+    let nebula = [];
+    function initStars(){
+      w = cvs.width = innerWidth; h = cvs.height = innerHeight;
+      stars = [];
+      const count = int((w*h)/2500);
+      for(let i=0;i<count;i++){
+        stars.push({
+          x:rand(0,w), y:rand(0,h),
+          r:rand(0.2,1.8),
+          alpha:rand(0.03,0.95),
+          vx:rand(-0.02,0.02),
+          tw: Math.random()>0.9 ? rand(0.6,1.6) : null
+        });
+      }
+      nebula = [
+        {x: w*0.12, y: h*0.14, r: rand(220,420), c: 'rgba(123,226,255,0.055)'},
+        {x: w*0.88, y: h*0.82, r: rand(240,480), c: 'rgba(155,123,255,0.045)'},
+        {x: w*0.5, y: h*0.45, r: rand(160,320), c: 'rgba(255,120,200,0.035)'}
+      ];
+    }
+    initStars();
+    addEventListener('resize', initStars);
+
+    function draw(){
+      ctx.clearRect(0,0,w,h);
+
+      const g = ctx.createLinearGradient(0,0,w,h);
+      g.addColorStop(0,'rgba(6,8,18,0.18)');
+      g.addColorStop(1,'rgba(4,6,18,0.42)');
+      ctx.fillStyle = g; ctx.fillRect(0,0,w,h);
+
+      for(const n of nebula){
+        const grad = ctx.createRadialGradient(n.x,n.y,0,n.x,n.y,n.r);
+        grad.addColorStop(0,n.c);
+        grad.addColorStop(1,'transparent');
+        ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(n.x,n.y,n.r,0,Math.PI*2); ctx.fill();
+      }
+
+      for(const s of stars){
+        s.x += s.vx;
+        if(s.x < 0) s.x = w;
+        if(s.x > w) s.x = 0;
+        if(s.tw){
+          s.alpha = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(Date.now()/350 + s.x));
+        }
+        ctx.globalAlpha = Math.max(0.02, Math.min(1, s.alpha));
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+        ctx.fillStyle = 'rgba(255,255,255,0.95)';
+        ctx.fill();
+
+        if(s.r > 1.2){
+          ctx.beginPath();
+          ctx.globalAlpha = 0.06;
+          ctx.arc(s.x, s.y, s.r*5, 0, Math.PI*2);
+          ctx.fill();
+        }
+      }
+      ctx.globalAlpha = 1;
+      requestAnimationFrame(draw);
+    }
+    draw();
+
+    function setupOrbiters(){
+      document.querySelectorAll('.orbiter').forEach((orb, i)=>{
+        let dur = orb.style.getPropertyValue('--dur');
+        let dir = orb.style.getPropertyValue('--dir');
+        if(!dur) dur = (60 + (i*12)) + 's';
+        if(!dir) dir = 'reverse';
+        orb.style.animationDuration = dur;
+        orb.style.animationName = 'orbiter-rot';
+        orb.style.animationDirection = dir;
+        orb.style.animationTimingFunction = 'linear';
+        orb.style.animationIterationCount = 'infinite';
+      });
+    }
+    setupOrbiters();
+
+    function positionOrbiters(){
+      document.querySelectorAll('.orbiter').forEach((orb)=>{
+        const planet = orb.querySelector('.planet');
+        if(planet){
+          const r = getComputedStyle(orb).getPropertyValue('--r');
+          planet.style.transform = `translateX(${r})`;
+        }
+        const icon = orb.querySelector('.branch-icon');
+        if(icon){
+          const r = getComputedStyle(orb).getPropertyValue('--r');
+          icon.style.transform = `translateX(${r})`;
+        }
+      });
+    }
+    positionOrbiters();
+
+    const visual = document.querySelector('.visual');
+    if (visual) {
+      addEventListener('mousemove', (e)=>{
+        const rect = visual.getBoundingClientRect();
+        const cx = rect.left + rect.width/2;
+        const cy = rect.top + rect.height/2;
+        const dx = (e.clientX - cx)/rect.width;
+        const dy = (e.clientY - cy)/rect.height;
+        const center = document.querySelector('.galaxy-center');
+        if(center) center.style.transform = `translate(-50%,-50%) translate(${dx*18}px, ${dy*14}px)`;
+      });
+    }
+document.getElementById("startBtn").addEventListener("click", () => {
+  window.location.href = "Dash.html";  
+});
+    document.getElementById('yr').innerText = new Date().getFullYear();
+    
+    document.getElementById('demoBtn').addEventListener('click', ()=> alert('Quick tour — onboarding placeholder'));
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Skill Navigator — Life Navigator</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg1:#030315; --bg2:#071028;
+      --accent1:#7be2ff; --accent2:#b57bff;
+      --neon1:#ff6fb5; --neon2:#ffd479;
+      --card-border: rgba(255,255,255,0.06);
+      --glass: rgba(255,255,255,0.03);
+      --text:#e8f6ff;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      min-height:100vh;
+      background: linear-gradient(180deg,var(--bg1),var(--bg2));
+      color:var(--text);
+    }
+    /* starfield */
+    #stars{position:fixed; inset:0; z-index:0}
+    .wrap{position:relative; z-index:2; max-width:1100px; margin:0 auto; padding:26px;}
+
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    .left{display:flex;align-items:center;gap:12px}
+    .back-neon{
+      padding:8px 16px;border-radius:10px;
+      background:linear-gradient(90deg,var(--accent1),var(--accent2));
+      color:#06121a;font-weight:800;text-decoration:none;box-shadow:0 0 18px rgba(123,226,255,0.18);
+    }
+    .brand{font-weight:900;font-size:18px}
+    .subtitle{opacity:0.8;font-size:13px}
+
+    /* controls */
+    .controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+    .search{
+      display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:12px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border:1px solid var(--card-border);min-width:220px;flex:1;
+    }
+    .search input{flex:1;background:transparent;border:0;outline:none;color:var(--text);font-size:14px}
+    .select{padding:9px 12px;border-radius:10px;background:transparent;border:1px solid var(--card-border);color:var(--text);font-weight:700;cursor:pointer}
+
+    /* skills grid (dashboard style cards) */
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap:16px;
+    }
+    .skill-card{
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:12px;padding:14px;border:1px solid var(--card-border);
+      box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+      display:flex;flex-direction:column;gap:10px;
+    }
+    .skill-head{display:flex;align-items:center;gap:12px}
+    .skill-icon{width:56px;height:56px;border-radius:10px;background:linear-gradient(135deg,var(--accent1),var(--accent2));display:grid;place-items:center;font-weight:900;color:#06121a}
+    .skill-name{font-weight:900;font-size:16px}
+    .skill-meta{font-size:13px;opacity:0.85}
+    .skill-tags{display:flex;gap:8px;flex-wrap:wrap}
+    .tag{background:rgba(255,255,255,0.03);padding:6px 8px;border-radius:8px;font-size:12px;border:1px solid rgba(255,255,255,0.04)}
+
+    .card-actions{margin-top:auto;display:flex;gap:8px;align-items:center}
+    .btn-primary{padding:9px 12px;border-radius:10px;border:0;background:linear-gradient(90deg,var(--accent1),var(--accent2));color:#06121a;font-weight:800;cursor:pointer}
+    .btn-ghost{padding:8px 10px;border-radius:10px;border:1px solid var(--card-border);background:transparent;color:var(--text);font-weight:700;cursor:pointer}
+
+    /* modal profile */
+    .modal-back{position:fixed;inset:0;background:rgba(0,0,0,0.65);display:none;align-items:center;justify-content:center;z-index:9999;padding:20px}
+    .modal{width:100%;max-width:900px;background:rgba(10,15,30,0.92);backdrop-filter:blur(18px);border-radius:14px;padding:18px;border:1px solid rgba(255,255,255,0.06);box-shadow:0 30px 80px rgba(0,0,0,0.7)}
+    .modal-grid{display:grid;grid-template-columns:260px 1fr;gap:14px}
+    .m-avatar{width:240px;height:240px;border-radius:12px;overflow:hidden;background:linear-gradient(135deg,var(--accent1),var(--accent2));display:grid;place-items:center}
+    .m-avatar img{width:100%;height:100%;object-fit:cover}
+    .m-title{font-weight:900;font-size:20px;margin-bottom:6px}
+    .m-sub{opacity:0.9;margin-bottom:10px}
+    .resource-list{display:flex;flex-direction:column;gap:10px}
+    .resource{display:flex;gap:12px;align-items:center;padding:10px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border:1px solid rgba(255,255,255,0.04)}
+    .res-thumb{width:120px;height:70px;border-radius:8px;overflow:hidden;flex-shrink:0;background:#111}
+    .res-body{flex:1}
+    .res-title{font-weight:800}
+    .res-meta{font-size:13px;opacity:0.85}
+    .close-btn{position:absolute;right:14px;top:10px;background:transparent;border:0;color:var(--text);font-size:20px;cursor:pointer}
+
+    @media(max-width:900px){
+      .modal-grid{grid-template-columns:1fr}
+      .m-avatar{width:100%;height:200px}
+    }
+  </style>
+</head>
+
+<body>
+<canvas id="stars"></canvas>
+
+<div class="wrap">
+  <header>
+    <div class="left">
+      <a class="back-neon" href="Dash.html">← Back</a>
+      <div>
+        <div class="brand">Skill <span style="background:linear-gradient(90deg,var(--accent1),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent">Navigator</span></div>
+        <div class="subtitle">Discover what to learn next — videos, courses & paths</div>
+      </div>
+    </div>
+    <div class="right">
+      <div class="subtitle">Life Navigator • Skill Navigator</div>
+    </div>
+  </header>
+
+  <!-- controls -->
+  <div class="controls">
+    <div class="search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" style="opacity:0.9"><path d="M21 21l-4.35-4.35" stroke="#e8f6ff" stroke-width="1.4" stroke-linecap="round"/></svg>
+      <input id="skillSearch" placeholder="Search skill (e.g., Python, React, DSA) — ಹುಡುಕು skill ಇಲ್ಲಿ..." />
+    </div>
+
+    <select id="categoryFilter" class="select">
+      <option value="">All Categories</option>
+      <option value="programming">Programming</option>
+      <option value="data">Data Science</option>
+      <option value="web">Web Dev</option>
+      <option value="devops">DevOps</option>
+      <option value="embedded">Embedded</option>
+    </select>
+
+    <select id="difficultyFilter" class="select">
+      <option value="">All Levels</option>
+      <option value="beginner">Beginner</option>
+      <option value="intermediate">Intermediate</option>
+      <option value="advanced">Advanced</option>
+    </select>
+
+    <button id="resetBtn" class="btn-ghost">Reset Filters</button>
+  </div>
+
+  <!-- skills grid -->
+  <div id="grid" class="grid"></div>
+
+</div>
+
+<!-- modal -->
+<div id="modalBack" class="modal-back" role="dialog" aria-hidden="true">
+  <div class="modal" role="document">
+    <button class="close-btn" id="modalClose">✕</button>
+    <div class="modal-grid">
+      <div class="m-avatar" id="mAvatar"><img src="" alt="avatar"></div>
+      <div>
+        <div class="m-title" id="mTitle">Skill Name</div>
+        <div class="m-sub" id="mSub">Category • Level • Estimated 4–6 weeks</div>
+
+        <div style="margin-top:8px;font-weight:800;margin-bottom:6px">Top Recommended Videos</div>
+        <div id="videoList" class="resource-list"></div>
+
+        <div style="margin-top:12px;font-weight:800;margin-bottom:6px">Recommended Courses & Docs</div>
+        <div id="courseList" class="resource-list"></div>
+
+        <div style="margin-top:12px;font-weight:800;margin-bottom:6px">Suggested Learning Path (Short)</div>
+        <div id="pathText" style="opacity:0.95"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* starfield */
+const cvs=document.getElementById('stars'),ctx=cvs.getContext('2d');
+function resize(){cvs.width=innerWidth;cvs.height=innerHeight}resize();addEventListener('resize',resize);
+(function loop(){ctx.clearRect(0,0,cvs.width,cvs.height);for(let i=0;i<160;i++){ctx.fillStyle="rgba(255,255,255,"+Math.random()*0.6+")";ctx.fillRect(Math.random()*cvs.width,Math.random()*cvs.height,1,1)}requestAnimationFrame(loop)})();
+
+/* ---------- SAMPLE SKILL DATASET ----------
+   Add or extend this array to include more skills
+   Each skill: id, name, category, level, tags, thumb (optional), videos[], courses[], path text
+*/
+const SKILLS = [
+  {
+    id:"python",
+    name:"Python Programming",
+    category:"programming",
+    level:"beginner",
+    tags:["python","programming","basics"],
+    thumb:"https://i.imgur.com/0y0y0y0.png",
+    videos:[
+      {id:"rfscVS0vtbw", title:"Python Tutorial - Full Course for Beginners", source:"youtube"},
+      {id:"H1elmMBnykA", title:"Python for Everybody - Crash Course", source:"youtube"},
+      {id:"kqtD5dpn9C8", title:"Python OOP Tutorial", source:"youtube"}
+    ],
+    courses:[
+      {title:"Coursera - Python for Everybody", link:"https://www.coursera.org/specializations/python"},
+      {title:"FreeCodeCamp Python Course", link:"https://www.freecodecamp.org/learn"}
+    ],
+    path: "Weeks 1–3: Python basics (syntax, variables, loops). Weeks 4–6: Functions, modules, file I/O. Weeks 7–10: OOP and small projects. Build 2 mini projects."
+  },
+
+  {
+    id:"web",
+    name:"Web Development (HTML/CSS/JS)",
+    category:"web",
+    level:"beginner",
+    tags:["html","css","javascript","frontend"],
+    thumb:"",
+    videos:[
+      {id:"3JluqTojuME", title:"HTML Full Course - Build Project", source:"youtube"},
+      {id:"yfoY53QXEnI", title:"CSS Crash Course", source:"youtube"},
+      {id:"W6NZfCO5SIk", title:"JavaScript Basics", source:"youtube"}
+    ],
+    courses:[
+      {title:"freeCodeCamp - Responsive Web Design", link:"https://www.freecodecamp.org/learn/responsive-web-design/"},
+      {title:"MDN Web Docs", link:"https://developer.mozilla.org/"}
+    ],
+    path: "Weeks 1–2: HTML & CSS basics. Weeks 3–6: JavaScript fundamentals. Weeks 7–10: Build 3 UI projects and deploy."
+  },
+
+  {
+    id:"ds",
+    name:"Data Science (Pandas, NumPy, ML intro)",
+    category:"data",
+    level:"intermediate",
+    tags:["data","pandas","numpy","ml"],
+    videos:[
+      {id:"ua-CiDNNj30", title:"Pandas Tutorial", source:"youtube"},
+      {id:"r-uOLxNrNk8", title:"NumPy Tutorial", source:"youtube"},
+      {id:"7eh4d6sabA0", title:"Machine Learning for Beginners", source:"youtube"}
+    ],
+    courses:[
+      {title:"Coursera - Data Science Specialization", link:"https://www.coursera.org/specializations/jhu-data-science"},
+      {title:"Kaggle Learn", link:"https://www.kaggle.com/learn"}
+    ],
+    path: "Weeks 1–2: Python refresher & NumPy. Weeks 3–4: Pandas & EDA. Weeks 5–8: Basic ML models + project."
+  },
+
+  {
+    id:"ml",
+    name:"Machine Learning (Supervised/Unsupervised)",
+    category:"data",
+    level:"advanced",
+    tags:["ml","machine learning","scikit-learn"],
+    videos:[
+      {id:"GwIo3gDZCVQ", title:"Intro to Machine Learning", source:"youtube"},
+      {id:"7eh4d6sabA0", title:"ML Basics - Full Course", source:"youtube"}
+    ],
+    courses:[
+      {title:"Andrew Ng - Coursera ML", link:"https://www.coursera.org/learn/machine-learning"},
+      {title:"fast.ai Practical Deep Learning", link:"https://www.fast.ai/"}
+    ],
+    path: "Prereq: Strong Python + statistics. Weeks 1–4: Linear models, tree models. Weeks 5–8: Deep learning intro + project."
+  },
+
+  {
+    id:"react",
+    name:"React.js (Frontend Framework)",
+    category:"web",
+    level:"intermediate",
+    tags:["react","frontend","javascript"],
+    videos:[
+      {id:"Ke90Tje7VS0", title:"React JS Crash Course", source:"youtube"},
+      {id:"MhkGQAoc7bc", title:"React Tutorials - Full Course", source:"youtube"}
+    ],
+    courses:[
+      {title:"React Official Docs", link:"https://reactjs.org/docs/getting-started.html"},
+      {title:"freeCodeCamp - Front End Libraries", link:"https://www.freecodecamp.org/learn/front-end-libraries/"}
+    ],
+    path: "Weeks 1–2: JSX, components. Weeks 3–4: State & props, hooks. Weeks 5–8: Build 2-3 projects and deploy."
+  },
+
+  {
+    id:"dsa",
+    name:"Data Structures & Algorithms (DSA)",
+    category:"programming",
+    level:"advanced",
+    tags:["dsa","algorithms","problem solving"],
+    videos:[
+      {id:"RBSGKlAvoiM", title:"DSA Full Course", source:"youtube"},
+      {id:"8hly31xKli0", title:"Grokking Algorithms", source:"youtube"}
+    ],
+    courses:[
+      {title:"InterviewBit DSA", link:"https://www.interviewbit.com/"},
+      {title:"LeetCode Practice", link:"https://leetcode.com/"}
+    ],
+    path: "Weeks 1–4: Arrays, strings, linked lists. Weeks 5–8: Trees, graphs. Weeks 9–12: Advanced algorithms + practice."
+  },
+
+  {
+    id:"sql",
+    name:"SQL & Databases",
+    category:"data",
+    level:"beginner",
+    tags:["sql","database","queries"],
+    videos:[
+      {id:"HXV3zeQKqGY", title:"SQL Tutorial", source:"youtube"},
+      {id:"7S_tz1z_5bA", title:"Advanced SQL", source:"youtube"}
+    ],
+    courses:[
+      {title:"Mode Analytics SQL Tutorial", link:"https://mode.com/sql-tutorial/"},
+      {title:"Khan Academy - SQL", link:"https://www.khanacademy.org/computing/computer-programming/sql"}
+    ],
+    path: "Weeks 1–2: Basic queries. Weeks 3–4: Joins & aggregations. Weeks 5–6: Indexes & optimization."
+  },
+
+  {
+    id:"devops",
+    name:"DevOps & Cloud (AWS basics)",
+    category:"devops",
+    level:"intermediate",
+    tags:["devops","aws","docker","ci/cd"],
+    videos:[
+      {id:"yD0g7GZ2qZI", title:"Docker Crash Course", source:"youtube"},
+      {id:"3hBnXGSMaJk", title:"AWS for Beginners", source:"youtube"}
+    ],
+    courses:[
+      {title:"AWS Cloud Practitioner", link:"https://www.aws.training/"},
+      {title:"Docker Documentation", link:"https://docs.docker.com/"}
+    ],
+    path: "Weeks 1–2: Linux basics & Docker. Weeks 3–5: CI/CD. Weeks 6–10: Cloud basics & deploy projects."
+  },
+
+  {
+    id:"embedded",
+    name:"Embedded Systems & IoT",
+    category:"embedded",
+    level:"intermediate",
+    tags:["embedded","iot","microcontrollers"],
+    videos:[
+      {id:"qVQv1q6QvWg", title:"Embedded Systems Tutorial", source:"youtube"},
+      {id:"d2wJ2p6l4gk", title:"Arduino Projects for Beginners", source:"youtube"}
+    ],
+    courses:[
+      {title:"Coursera - Embedded Systems", link:"https://www.coursera.org/specializations/embedded-systems"},
+      {title:"PlatformIO Docs", link:"https://platformio.org/"}
+    ],
+    path: "Weeks 1–3: Microcontroller basics. Weeks 4–6: Sensor interfacing. Weeks 7–10: IoT project + cloud integration."
+  }
+];
+
+/* ---------- RENDER SKILL CARDS ---------- */
+const grid = document.getElementById('grid');
+function skillCardHtml(s){
+  return `
+    <div class="skill-card" data-id="${s.id}" data-category="${s.category}" data-level="${s.level}">
+      <div class="skill-head">
+        <div class="skill-icon">${s.name.split(' ').map(w=>w[0]).slice(0,2).join('')}</div>
+        <div>
+          <div class="skill-name">${s.name}</div>
+          <div class="skill-meta">${s.category.toUpperCase()} • ${s.level.charAt(0).toUpperCase()+s.level.slice(1)}</div>
+        </div>
+      </div>
+      <div class="skill-tags">${s.tags.map(t=>`<div class="tag">${t}</div>`).join('')}</div>
+      <div class="card-actions">
+        <button class="btn-primary" data-action="open" data-id="${s.id}">See Recommendations</button>
+        <button class="btn-ghost" data-action="save" data-id="${s.id}">Add to My Path</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderSkills(list){
+  grid.innerHTML = list.map(skillCardHtml).join('');
+  // attach open handlers
+  document.querySelectorAll('[data-action="open"]').forEach(b=>{
+    b.addEventListener('click', e=>{
+      const id=e.currentTarget.dataset.id;
+      openSkillModal(id);
+    });
+  });
+  document.querySelectorAll('[data-action="save"]').forEach(b=>{
+    b.addEventListener('click', e=>{
+      const id=e.currentTarget.dataset.id;
+      alert('Added to your learning path: '+id);
+    });
+  });
+}
+
+renderSkills(SKILLS);
+
+/* ---------- SEARCH & FILTER ---------- */
+const searchInput = document.getElementById('skillSearch');
+const categoryFilter = document.getElementById('categoryFilter');
+const difficultyFilter = document.getElementById('difficultyFilter');
+const resetBtn = document.getElementById('resetBtn');
+
+function applyFilters(){
+  const q = searchInput.value.trim().toLowerCase();
+  const cat = categoryFilter.value;
+  const lvl = difficultyFilter.value;
+
+  let list = SKILLS.filter(s=>{
+    if(q){
+      const inName = s.name.toLowerCase().includes(q);
+      const inTags = s.tags.join(' ').toLowerCase().includes(q);
+      if(!(inName || inTags)) return false;
+    }
+    if(cat && s.category !== cat) return false;
+    if(lvl && s.level !== lvl) return false;
+    return true;
+  });
+  renderSkills(list);
+}
+searchInput.addEventListener('input', applyFilters);
+categoryFilter.addEventListener('change', applyFilters);
+difficultyFilter.addEventListener('change', applyFilters);
+resetBtn.addEventListener('click', ()=>{
+  searchInput.value=''; categoryFilter.value=''; difficultyFilter.value=''; applyFilters();
+});
+
+/* ---------- MODAL ---------- */
+const modalBack = document.getElementById('modalBack');
+const modalClose = document.getElementById('modalClose');
+const mAvatar = document.getElementById('mAvatar');
+const mTitle = document.getElementById('mTitle');
+const mSub = document.getElementById('mSub');
+const videoList = document.getElementById('videoList');
+const courseList = document.getElementById('courseList');
+const pathText = document.getElementById('pathText');
+
+function openSkillModal(id){
+  const s = SKILLS.find(x=>x.id===id);
+  if(!s) return;
+  // avatar (use placeholder if missing)
+  const img = s.thumb ? `<img src="${s.thumb}" alt="${s.name}">` : `<div style="font-weight:900;color:#06121a;">${s.name.split(' ').map(w=>w[0]).slice(0,2).join('')}</div>`;
+  mAvatar.innerHTML = img;
+  mTitle.textContent = s.name;
+  mSub.textContent = `${s.category.toUpperCase()} • ${s.level.charAt(0).toUpperCase()+s.level.slice(1)} • Est: ${estimateWeeks(s.level)} weeks`;
+
+  // videos
+  videoList.innerHTML = s.videos.map(v=>{
+    const thumb = `https://img.youtube.com/vi/${v.id}/hqdefault.jpg`;
+    return `<div class="resource">
+      <div class="res-thumb"><img src="${thumb}" style="width:100%;height:100%;object-fit:cover"></div>
+      <div class="res-body">
+        <div class="res-title">${v.title}</div>
+        <div class="res-meta">YouTube • ${v.source}</div>
+      </div>
+      <div><button class="btn-primary" onclick="window.open('https://www.youtube.com/watch?v=${v.id}', '_blank')">Watch</button></div>
+    </div>`;
+  }).join('');
+
+  // courses
+  courseList.innerHTML = s.courses.map(c=>{
+    return `<div class="resource">
+      <div class="res-thumb" style="display:grid;place-items:center;font-weight:900;background:linear-gradient(135deg,var(--accent1),var(--accent2));color:#06121a">DOC</div>
+      <div class="res-body">
+        <div class="res-title">${c.title}</div>
+        <div class="res-meta">${c.link}</div>
+      </div>
+      <div><button class="btn-ghost" onclick="window.open('${c.link}', '_blank')">Open</button></div>
+    </div>`;
+  }).join('');
+
+  pathText.textContent = s.path;
+  modalBack.style.display = 'flex';
+  modalBack.setAttribute('aria-hidden','false');
+}
+
+function estimateWeeks(level){
+  if(level==='beginner') return "4-8";
+  if(level==='intermediate') return "6-12";
+  if(level==='advanced') return "8-20";
+  return "6-10";
+}
+
+modalClose.addEventListener('click', closeModal);
+modalBack.addEventListener('click', (e)=>{ if(e.target===modalBack) closeModal(); });
+function closeModal(){ modalBack.style.display='none'; modalBack.setAttribute('aria-hidden','true'); }
+
+/* ---------- OPTIONAL: Preselect skill from URL (e.g., ?skill=python) ---------- */
+(function checkUrl(){
+  const params = new URLSearchParams(location.search);
+  const skill = params.get('skill');
+  if(skill){ setTimeout(()=>{ openSkillModal(skill); }, 300); }
+})();
+</script>
+
+</body>
+</html>

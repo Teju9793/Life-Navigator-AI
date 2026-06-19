@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Mock Interview — Life Navigator</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg1:#030315; --bg2:#071028;
+    --accent1:#7be2ff; --accent2:#b57bff;
+    --neon1:#37f0ff; --neon2:#9b6bff;
+    --glass: rgba(255,255,255,0.03);
+    --card-border: rgba(255,255,255,0.06);
+    --text:#e8f6ff;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family:Inter,system-ui,Segoe UI,Roboto,sans-serif;
+    background:linear-gradient(180deg,var(--bg1),var(--bg2));
+    color:var(--text); min-height:100vh; -webkit-font-smoothing:antialiased;
+  }
+  /* starfield */
+  #stars{position:fixed;inset:0;z-index:0}
+  .wrap{position:relative;z-index:2;max-width:1100px;margin:0 auto;padding:28px}
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+  .brand{font-weight:900;font-size:20px}
+  .subtitle{opacity:0.85;font-size:13px}
+
+  /* back button neon */
+  .back {
+    padding:8px 14px;border-radius:10px;background:linear-gradient(90deg,var(--accent1),var(--accent2));
+    color:#06121a;font-weight:800;text-decoration:none;box-shadow:0 10px 30px rgba(123,226,255,0.12);
+  }
+
+  /* layout */
+  .grid{display:grid;grid-template-columns:1fr 420px;gap:18px}
+  @media (max-width:980px){ .grid{grid-template-columns:1fr} }
+
+  .panel{
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius:12px;padding:16px;border:1px solid var(--card-border);
+    backdrop-filter: blur(10px); box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+  }
+
+  .section-title{font-weight:900;margin-bottom:8px}
+  .muted{opacity:0.82;font-size:13px}
+
+  /* controls */
+  .controls{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .select, .input{padding:10px;border-radius:10px;border:1px solid var(--card-border);background:transparent;color:var(--text);font-weight:700}
+  .btn-primary{
+    padding:10px 14px;border-radius:12px;border:0;background:linear-gradient(90deg,var(--neon1),var(--neon2));
+    color:#021018;font-weight:900;cursor:pointer;box-shadow:0 20px 50px rgba(59,150,255,0.08);
+  }
+  .btn-ghost{padding:9px 12px;border-radius:10px;border:1px solid var(--card-border);background:transparent;color:var(--text);font-weight:700;cursor:pointer}
+
+  /* question list */
+  .qa-area{margin-top:12px}
+  .q-card{
+    background: rgba(255,255,255,0.02); border-radius:10px; padding:12px; margin-bottom:12px; border:1px solid rgba(255,255,255,0.03);
+  }
+  .q-title{font-weight:800;margin-bottom:6px}
+  .q-hint{font-size:13px;opacity:0.8;margin-bottom:8px}
+  textarea.answer{width:100%;min-height:110px;border-radius:8px;padding:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--text);resize:vertical;font-size:14px}
+
+  .q-footer{display:flex;gap:8px;align-items:center;margin-top:8px}
+  .score-input{width:90px;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--text);font-weight:800}
+
+  /* sidebar */
+  .result-panel{position:sticky;top:24px}
+  .stat-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .stat{background:linear-gradient(90deg, rgba(123,226,255,0.04), rgba(181,123,255,0.03));padding:8px 10px;border-radius:10px;font-weight:800;color:var(--text)}
+  .progress{height:10px;background:rgba(255,255,255,0.03);border-radius:999px;overflow:hidden}
+  .progress-bar{height:100%;background:linear-gradient(90deg,var(--accent1),var(--accent2));width:0%}
+
+  .sidebar-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .small{font-size:13px;opacity:0.88}
+
+  /* review modal (simple) */
+  .modal-back{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:none;align-items:center;justify-content:center;z-index:9999;padding:20px}
+  .modal{width:100%;max-width:860px;background:rgba(12,16,28,0.92);border-radius:12px;padding:18px;border:1px solid rgba(255,255,255,0.06);box-shadow:0 40px 120px rgba(0,0,0,0.7)}
+  .close-btn{position:absolute;right:18px;top:12px;background:transparent;border:0;color:var(--text);font-size:20px;cursor:pointer}
+
+  /* utility */
+  .hint{font-size:13px;opacity:0.8;margin-top:10px}
+</style>
+</head>
+<body>
+
+<canvas id="stars"></canvas>
+
+<div class="wrap">
+  <header>
+    <div style="display:flex;align-items:center;gap:12px">
+      <a class="back" href="Dash.html">← Back</a>
+      <div>
+        <div class="brand">Mock Interview</div>
+        <div class="subtitle muted">Practice technical & HR interviews — Neon Dashboard style</div>
+      </div>
+    </div>
+    <div class="muted">Life Navigator • Mock Interview</div>
+  </header>
+
+  <div class="grid">
+    <!-- LEFT: controls + questions -->
+    <div>
+      <div class="panel">
+        <div class="section-title">Configure Session</div>
+        <div class="controls">
+          <select id="typeSelect" class="select" title="Interview type">
+            <option value="technical">Technical (DSA)</option>
+            <option value="system">System Design</option>
+            <option value="hr">HR / Behavioral</option>
+            <option value="core">Core / Embedded</option>
+          </select>
+
+          <select id="difficultySelect" class="select" title="Difficulty">
+            <option value="easy">Easy</option>
+            <option value="medium" selected>Medium</option>
+            <option value="hard">Hard</option>
+          </select>
+
+          <select id="numSelect" class="select" title="Number of questions">
+            <option value="3">3 Questions</option>
+            <option value="5" selected>5 Questions</option>
+            <option value="8">8 Questions</option>
+          </select>
+
+          <button id="startBtn" class="btn-primary">Start Session</button>
+          <button id="resetBtn" class="btn-ghost">Reset</button>
+        </div>
+
+        <div class="hint">Tip: Choose 3–5 questions for a realistic mini mock.</div>
+      </div>
+
+      <div class="panel qa-area" id="qaArea" style="display:none">
+        <div class="section-title">Questions</div>
+        <div id="questionsList"></div>
+
+        <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+          <div class="muted">Timer:</div>
+          <div id="timerDisplay" class="small">00:00</div>
+          <div style="flex:1"></div>
+          <button id="toggleTimerBtn" class="btn-ghost">Start Timer</button>
+          <button id="saveBtn" class="btn-ghost">Save Session</button>
+          <button id="selfMarkBtn" class="btn-primary">Self Mark</button>
+        </div>
+
+        <div class="hint">Type answers, set self-scores (0–10) and use the tools on the right.</div>
+      </div>
+    </div>
+
+    <!-- RIGHT: sidebar -->
+    <div class="result-panel">
+      <div class="panel">
+        <div class="section-title">Session Summary</div>
+        <div class="stat-row" id="statRow">
+          <div class="stat">Q: 0</div>
+          <div class="stat">Answered: 0</div>
+          <div class="stat">Marked: 0</div>
+        </div>
+
+        <div class="small">Overall progress</div>
+        <div class="progress" style="margin-top:8px"><div id="overallBar" class="progress-bar"></div></div>
+
+        <div class="sidebar-actions">
+          <button id="exportBtn" class="btn-ghost">Export JSON</button>
+          <button id="copyBtn" class="btn-ghost">Copy Summary</button>
+          <button id="reviewBtn" class="btn-primary">Review</button>
+        </div>
+
+        <div style="height:12px"></div>
+        <div class="section-title">Quick Actions</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          <button id="clearBtn" class="btn-ghost">Clear Session</button>
+          <button id="loadLastBtn" class="btn-ghost">Load Last</button>
+        </div>
+
+        <div class="hint">Sessions are stored locally in your browser (localStorage).</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Review Modal -->
+<div id="modalBack" class="modal-back" role="dialog" aria-hidden="true">
+  <div class="modal">
+    <button id="modalClose" class="close-btn">✕</button>
+    <div id="modalContent" style="max-height:60vh;overflow:auto"></div>
+  </div>
+</div>
+
+<script>
+/* Starfield */
+const cvs = document.getElementById('stars'), ctx = cvs.getContext('2d');
+function resize(){ cvs.width = innerWidth; cvs.height = innerHeight; } resize(); addEventListener('resize', resize);
+(function run(){ ctx.clearRect(0,0,cvs.width,cvs.height); for(let i=0;i<160;i++){ ctx.fillStyle = 'rgba(255,255,255,'+(Math.random()*0.6)+')'; ctx.fillRect(Math.random()*cvs.width, Math.random()*cvs.height, 1,1); } requestAnimationFrame(run); })();
+
+/* Question bank */
+const BANK = {
+  technical: {
+    easy: [
+      {id:'t-e-1', q:'Explain array vs linked list.'},
+      {id:'t-e-2', q:'What is Big O notation?'},
+      {id:'t-e-3', q:'Reverse a string — explain approach.'}
+    ],
+    medium: [
+      {id:'t-m-1', q:'Find first non-repeating character in a string.'},
+      {id:'t-m-2', q:'Explain how hash table collision resolution works.'},
+      {id:'t-m-3', q:'Detect cycle in linked list.'},
+      {id:'t-m-4', q:'Merge two sorted arrays — approach.'}
+    ],
+    hard: [
+      {id:'t-h-1', q:'Design an LRU cache — data structures & ops.'},
+      {id:'t-h-2', q:'Top-K elements in streaming data (large dataset).'},
+      {id:'t-h-3', q:'Dynamic programming example: approach and states.'}
+    ]
+  },
+  system: {
+    easy: [
+      {id:'s-e-1', q:'What is client-server architecture?'},
+      {id:'s-e-2', q:'What is a REST API?'}
+    ],
+    medium: [
+      {id:'s-m-1', q:'Design a URL shortener — high level.'},
+      {id:'s-m-2', q:'Explain caching strategies & invalidation.'}
+    ],
+    hard: [
+      {id:'s-h-1', q:'Design a scalable chat system (components).'},
+      {id:'s-h-2', q:'Design consistent global counter at scale.'}
+    ]
+  },
+  hr: {
+    easy: [
+      {id:'h-e-1', q:'Tell me about yourself (short pitch).'},
+      {id:'h-e-2', q:'Why do you want this role?'}
+    ],
+    medium: [
+      {id:'h-m-1', q:'Describe a challenge you overcame.'},
+      {id:'h-m-2', q:'How do you handle feedback or criticism?'}
+    ],
+    hard: [
+      {id:'h-h-1', q:'Describe a project where you created measurable impact.'},
+      {id:'h-h-2', q:'Tell about leading a team through conflict.'}
+    ]
+  },
+  core: {
+    easy: [
+      {id:'c-e-1', q:'Difference between volatile and const in C.'},
+      {id:'c-e-2', q:'Explain GPIO basics on microcontrollers.'}
+    ],
+    medium: [
+      {id:'c-m-1', q:'Explain switch debouncing (hardware & software).'},
+      {id:'c-m-2', q:'How do interrupts work in microcontrollers?'}
+    ],
+    hard: [
+      {id:'c-h-1', q:'Design a low-power sensor node architecture.'},
+      {id:'c-h-2', q:'Explain embedded memory layout (stack/heap/flash).'}
+    ]
+  }
+};
+
+/* Session state */
+let session = {
+  id: Date.now(),
+  type: null,
+  difficulty: null,
+  num: 0,
+  startedAt: null,
+  seconds: 0,
+  running: false,
+  questions: [] // {id,q,answer,score}
+};
+
+/* DOM refs */
+const typeSelect = document.getElementById('typeSelect');
+const difficultySelect = document.getElementById('difficultySelect');
+const numSelect = document.getElementById('numSelect');
+const startBtn = document.getElementById('startBtn');
+const resetBtn = document.getElementById('resetBtn');
+const qaArea = document.getElementById('qaArea');
+const questionsList = document.getElementById('questionsList');
+const timerDisplay = document.getElementById('timerDisplay');
+const toggleTimerBtn = document.getElementById('toggleTimerBtn');
+const saveBtn = document.getElementById('saveBtn');
+const selfMarkBtn = document.getElementById('selfMarkBtn');
+const statRow = document.getElementById('statRow');
+const overallBar = document.getElementById('overallBar');
+const exportBtn = document.getElementById('exportBtn');
+const copyBtn = document.getElementById('copyBtn');
+const reviewBtn = document.getElementById('reviewBtn');
+const clearBtn = document.getElementById('clearBtn');
+const loadLastBtn = document.getElementById('loadLastBtn');
+
+/* Timer */
+let timerInterval = null;
+function formatTime(s){ const mm = String(Math.floor(s/60)).padStart(2,'0'); const ss = String(s%60).padStart(2,'0'); return `${mm}:${ss}`; }
+function startTimer(){ if(timerInterval) return; session.running=true; timerInterval = setInterval(()=>{ session.seconds++; timerDisplay.textContent = formatTime(session.seconds); },1000); toggleTimerBtn.textContent='Stop Timer'; }
+function stopTimer(){ if(timerInterval){ clearInterval(timerInterval); timerInterval=null; session.running=false; toggleTimerBtn.textContent='Start Timer'; } }
+
+/* Start session */
+startBtn.addEventListener('click', ()=>{
+  const type = typeSelect.value;
+  const diff = difficultySelect.value;
+  const num = parseInt(numSelect.value,10);
+
+  session.id = Date.now();
+  session.type = type; session.difficulty = diff; session.num = num;
+  session.startedAt = Date.now(); session.seconds = 0; session.questions = [];
+  // select questions
+  const pool = (BANK[type] && BANK[type][diff]) || [];
+  if(pool.length === 0){ alert('No questions available for selected options.'); return; }
+  // shuffle and pick
+  const shuffled = pool.slice().sort(()=>Math.random()-0.5);
+  const picked = shuffled.slice(0, Math.min(num, shuffled.length));
+  session.questions = picked.map(q => ({ id:q.id, q:q.q, answer:'', score:null }));
+  renderQuestions();
+  qaArea.style.display = 'block';
+  renderStats();
+  startTimer();
+});
+
+/* Render questions */
+function renderQuestions(){
+  questionsList.innerHTML = '';
+  session.questions.forEach((qq, idx)=>{
+    const div = document.createElement('div'); div.className = 'q-card';
+    div.innerHTML = `
+      <div class="q-title">Q${idx+1}. ${qq.q}</div>
+      <div class="q-hint muted">Write your answer below.</div>
+      <textarea class="answer" data-idx="${idx}" placeholder="Type your answer...">${qq.answer||''}</textarea>
+      <div class="q-footer">
+        <div style="font-weight:800;font-size:13px">Self-score (0–10):</div>
+        <input type="number" min="0" max="10" step="0.5" class="score-input" data-idx="${idx}" value="${qq.score===null?'':qq.score}">
+        <div style="flex:1"></div>
+        <button class="btn-ghost view-btn" data-idx="${idx}">View Saved</button>
+      </div>
+    `;
+    questionsList.appendChild(div);
+  });
+
+  // attach handlers
+  document.querySelectorAll('textarea.answer').forEach(t=>{
+    t.addEventListener('input', e=>{
+      const i = Number(e.target.dataset.idx); session.questions[i].answer = e.target.value; renderStats();
+    });
+  });
+  document.querySelectorAll('input.score-input').forEach(inp=>{
+    inp.addEventListener('input', e=>{
+      const i = Number(e.target.dataset.idx); const v = e.target.value;
+      session.questions[i].score = v === '' ? null : Number(v); renderStats();
+    });
+  });
+  document.querySelectorAll('.view-btn').forEach(b=>{
+    b.addEventListener('click', e=>{
+      const i = Number(e.currentTarget.dataset.idx); alert(`Saved answer:\n\n${session.questions[i].answer || '[empty]'}`);
+    });
+  });
+}
+
+/* Stats render */
+function renderStats(){
+  const total = session.questions.length;
+  const answered = session.questions.filter(q=>q.answer && q.answer.trim().length>0).length;
+  const marked = session.questions.filter(q=>q.score !== null && q.score !== undefined).length;
+  statRow.innerHTML = `<div class="stat">Q: ${total}</div><div class="stat">Answered: ${answered}</div><div class="stat">Marked: ${marked}</div>`;
+  const pct = total === 0 ? 0 : Math.round((answered/total)*100);
+  overallBar.style.width = pct + '%';
+}
+
+/* Toggle Timer */
+toggleTimerBtn.addEventListener('click', ()=>{ if(session.running) stopTimer(); else startTimer(); });
+
+/* Save session to localStorage */
+saveBtn.addEventListener('click', ()=>{
+  if(!session || session.questions.length===0){ alert('No session to save'); return; }
+  const key = 'mock_session_' + session.id;
+  localStorage.setItem(key, JSON.stringify(session));
+  localStorage.setItem('mock_last', key);
+  alert('Session saved locally (key: ' + key + ')');
+});
+
+/* Self mark (compute totals) */
+selfMarkBtn.addEventListener('click', ()=>{
+  if(!session || session.questions.length===0){ alert('No session'); return; }
+  let sum = 0, count = 0;
+  session.questions.forEach(q=>{
+    if(q.score !== null && q.score !== undefined){ sum += Number(q.score); count++; }
+  });
+  const avg = count ? (sum/count) : 0;
+  const totalPossible = session.questions.length * 10;
+  const approxTotal = Math.round(avg * session.questions.length);
+  alert(`Self-mark complete.\nAverage per question: ${Math.round(avg*10)/10} / 10\nApprox total: ${approxTotal} / ${totalPossible}`);
+  renderStats();
+});
+
+/* Export JSON */
+exportBtn.addEventListener('click', ()=>{
+  if(!session || session.questions.length===0){ alert('No session'); return; }
+  const data = { session, exportedAt: Date.now() };
+  const blob = new Blob([JSON.stringify(data,null,2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = `mock_session_${session.id}.json`; document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+});
+
+/* Copy Summary to clipboard */
+copyBtn.addEventListener('click', async ()=>{
+  if(!session || session.questions.length===0){ alert('No session'); return; }
+  const lines = [];
+  lines.push(`Mock Interview — Type: ${session.type} | Difficulty: ${session.difficulty}`);
+  lines.push(`Time: ${formatTime(session.seconds)} | Questions: ${session.questions.length}`);
+  lines.push('');
+  session.questions.forEach((q,i)=>{
+    lines.push(`Q${i+1}: ${q.q}`);
+    lines.push(`Answer: ${ (q.answer||'[empty]').slice(0,400) }`);
+    lines.push(`Score: ${ q.score === null || q.score === undefined ? '[not marked]' : q.score }`);
+    lines.push('---');
+  });
+  try{ await navigator.clipboard.writeText(lines.join('\n')); alert('Summary copied to clipboard'); } catch(e){ alert('Copy failed'); }
+});
+
+/* Review modal */
+const modalBack = document.getElementById('modalBack'), modalClose = document.getElementById('modalClose'), modalContent = document.getElementById('modalContent');
+reviewBtn.addEventListener('click', ()=>{
+  if(!session || session.questions.length===0){ alert('No session'); return; }
+  let html = `<div style="font-weight:900;margin-bottom:8px">Mock Interview Review</div>`;
+  html += `<div style="font-size:13px;opacity:0.9;margin-bottom:12px">Type: ${session.type} • Difficulty: ${session.difficulty} • Time: ${formatTime(session.seconds)}</div>`;
+  session.questions.forEach((q,i)=>{
+    html += `<div style="margin-bottom:10px"><div style="font-weight:800">Q${i+1}. ${q.q}</div><div style="margin-top:6px"><strong>Answer:</strong><div style="background:#071026;padding:10px;border-radius:8px;margin-top:6px;color:#cfefff">${ (q.answer || '[empty]').replace(/</g,'&lt;').replace(/>/g,'&gt;') }</div></div><div style="margin-top:8px"><strong>Score:</strong> ${ q.score===null||q.score===undefined? '[not marked]' : q.score }</div></div>`;
+  });
+  modalContent.innerHTML = html;
+  modalBack.style.display = 'flex'; modalBack.setAttribute('aria-hidden','false');
+});
+modalClose.addEventListener('click', ()=>{ modalBack.style.display='none'; modalBack.setAttribute('aria-hidden','true'); });
+modalBack.addEventListener('click', (e)=>{ if(e.target === modalBack) { modalBack.style.display='none'; modalBack.setAttribute('aria-hidden','true'); } });
+
+/* Clear session */
+clearBtn.addEventListener('click', ()=>{ if(!confirm('Clear current session?')) return; stopTimer(); session = { id: Date.now(), type:null, difficulty:null, num:0, startedAt:null, seconds:0, running:false, questions:[] }; qaArea.style.display='none'; timerDisplay.textContent='00:00'; renderStats(); overallBar.style.width='0%'; });
+
+/* Load last session saved */
+loadLastBtn.addEventListener('click', ()=>{
+  const key = localStorage.getItem('mock_last');
+  if(!key){ alert('No saved session found'); return; }
+  const raw = localStorage.getItem(key);
+  if(!raw){ alert('Saved data missing'); return; }
+  try{
+    const s = JSON.parse(raw);
+    session = s;
+    qaArea.style.display = session.questions && session.questions.length ? 'block' : 'none';
+    renderQuestions(); renderStats();
+    timerDisplay.textContent = formatTime(session.seconds || 0);
+    if(session.running){ startTimer(); }
+    alert('Loaded session: ' + key);
+  } catch(e){ alert('Failed to load session'); }
+});
+
+/* Load restored last if exists */
+(function tryRestore(){
+  const key = localStorage.getItem('mock_last');
+  if(key){
+    try{
+      const raw = localStorage.getItem(key);
+      if(raw){
+        const s = JSON.parse(raw);
+        if(s && s.questions && s.questions.length){
+          if(confirm('Restore last saved mock session?')){
+            session = s;
+            qaArea.style.display = 'block';
+            renderQuestions(); renderStats();
+            timerDisplay.textContent = formatTime(session.seconds || 0);
+          }
+        }
+      }
+    }catch(e){}
+  }
+})();
+
+/* Update stats periodically */
+setInterval(()=>{ if(session.questions && session.questions.length) renderStats(); }, 1500);
+
+/* Prevent accidental unload without saving (light) */
+window.addEventListener('beforeunload', (e)=>{
+  if(session.questions && session.questions.length){
+    try{ localStorage.setItem('mock_last', 'mock_session_' + session.id); localStorage.setItem('mock_session_' + session.id, JSON.stringify(session)); }catch{}
+    // no blocking prompt
+  }
+});
+</script>
+
+</body>
+</html>

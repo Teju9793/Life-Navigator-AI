@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Life Navigator — Achievement Badges (Themed)</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg1:#030315; --bg2:#071028;
+    --accentA:#7be2ff; --accentB:#9b7bff; --accentC:#ff80d0;
+    --muted: rgba(232,246,255,0.88);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial;background:linear-gradient(180deg,var(--bg1),var(--bg2));color:#e8f6ff;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1100px;margin:18px auto;padding:18px;position:relative}
+  .header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+  .brand{font-weight:900;font-size:20px}
+  .brand .accent{background:linear-gradient(90deg,var(--accentA),var(--accentB));-webkit-background-clip:text;color:transparent}
+  .badge-pill{padding:6px 10px;border-radius:999px;background:linear-gradient(90deg,var(--accentA),var(--accentB));color:#06121a;font-weight:900}
+  /* Planets cluster */
+  .canvas-wrap{position:fixed;inset:0;pointer-events:none;z-index:0}
+  .cluster{position:fixed;left:60%;top:14vh;width:420px;height:420px;transform:translateX(-18%);z-index:0;mix-blend-mode:screen;opacity:0.95}
+  .cluster .planet{position:absolute;border-radius:50%;box-shadow:0 20px 60px rgba(0,0,0,0.6), inset 0 -8px 14px rgba(0,0,0,0.25);transform-origin:center}
+  .p1{width:140px;height:140px;left:46%;top:6%;background:linear-gradient(90deg,var(--accentA),var(--accentB));animation:spinRev 40s linear infinite}
+  .p2{width:86px;height:86px;left:6%;top:52%;background:linear-gradient(90deg,#ffd36e,#ff914f);animation:spinRev 60s linear infinite}
+  .p3{width:58px;height:58px;left:44%;top:78%;background:linear-gradient(90deg,#b4ffd9,#9be7ff);animation:spinRev 28s linear infinite}
+  @keyframes spinRev{from{transform:rotate(0)}to{transform:rotate(-360deg)}}
+  .rays{position:fixed;left:12%;bottom:6vh;width:400px;height:400px;border-radius:50%;opacity:0.06;background:radial-gradient(closest-side, rgba(155,123,255,0.06), transparent 45%),conic-gradient(from 0deg, rgba(255,128,208,0.02), rgba(123,226,255,0.02));pointer-events:none}
+  /* card */
+  .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:14px;padding:16px;border:1px solid rgba(255,255,255,0.04);box-shadow:0 26px 60px rgba(0,0,0,0.6);position:relative;z-index:2;overflow:visible}
+  .section-title{font-weight:900}
+  .small{font-size:0.9rem;color:var(--muted)}
+  .input, select { width:100%; padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.08); background: rgba(3,5,18,0.65); color:#e8f6ff; }
+  .btn{padding:10px 12px;border-radius:10px;border:none;cursor:pointer;font-weight:900;background:linear-gradient(90deg,var(--accentB),var(--accentC));color:#06121a}
+  .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted);font-weight:700}
+  /* grid */
+  #badgesGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:12px}
+  .badge-card{background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border:1px solid rgba(255,255,255,0.04); border-radius:14px; padding:14px; display:flex; flex-direction:column; gap:10px; align-items:center; justify-content:center; box-shadow: 0 18px 60px rgba(2,6,20,0.7); transition: transform .28s, opacity .2s;}
+  .badge-card.locked{opacity:0.42; transform:scale(.98); filter:saturate(.6) grayscale(.12)}
+  .badge-card.unlocked{transform:translateY(-6px) scale(1.03); box-shadow:0 34px 100px rgba(123,92,255,0.22); border:1px solid rgba(123,92,255,0.12)}
+  .badge-ico{width:74px;height:74px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:20px;color:#06121a; position:relative; box-shadow:0 10px 30px rgba(123,92,255,0.16), inset 0 -8px 12px rgba(0,0,0,0.2)}
+  .badge-ico::after{content:""; position:absolute; inset:-8px; border-radius:50%; background: radial-gradient(circle at 30% 20%, rgba(255,128,208,0.25), transparent 28%), radial-gradient(circle at 70% 80%, rgba(123,226,255,0.22), transparent 30%); filter: blur(8px); z-index:-1;}
+  .badge-title{font-weight:900;font-size:13px;color:var(--muted); text-align:center}
+  .badge-desc{font-size:12px;color:rgba(232,246,255,0.9); text-align:center}
+  .badge-card.unlocked .badge-ico{animation:badgePulse 2.4s infinite}
+  @keyframes badgePulse{0%{transform:scale(1)}50%{transform:scale(1.04)}100%{transform:scale(1)}}
+  /* popup */
+  #badgeUnlockPopup{position:fixed;left:50%;top:18%;transform:translate(-50%,-10%);z-index:99999;padding:14px;border-radius:14px;background:linear-gradient(90deg,var(--accentA),var(--accentC));color:#06121a;font-weight:900;box-shadow:0 30px 120px rgba(0,0,0,0.7);display:none;align-items:center;gap:12px;border:1px solid rgba(255,255,255,0.12)}
+  #badgeUnlockPopup .pop-ico{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#06121a;color:var(--accentA);font-weight:900;font-size:20px;box-shadow:0 6px 30px rgba(0,0,0,0.6)}
+  @media (max-width:520px){ .cluster{display:none} #badgeUnlockPopup{top:12%} .badge-ico{width:60px;height:60px;font-size:16px} }
+</style>
+</head>
+<body>
+  <div class="canvas-wrap" aria-hidden="true">
+    <div class="cluster">
+      <div class="planet p1"></div>
+      <div class="planet p2"></div>
+      <div class="planet p3"></div>
+    </div>
+    <div class="rays"></div>
+  </div>
+
+  <div class="wrap">
+    <div class="header">
+      <div class="brand">Life <span class="accent">Navigator</span> <span class="accent">AI</span></div>
+      <div class="badge-pill">Powered by NeuroChamp</div>
+    </div>
+
+    <div class="card" role="region" aria-label="Achievement Badges">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+        <div>
+          <div class="section-title">Achievement Badges</div>
+          <div class="small">Neon badges for milestones — unlock, export, or reset. Use <code>awardBadge(id)</code> from other pages.</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button id="openBadgesPanel" class="btn">Open Panel</button>
+          <button id="exportBadgesBtn" class="btn ghost">Export</button>
+          <button id="resetBadgesBtn" class="btn ghost">Reset</button>
+        </div>
+      </div>
+
+      <div id="badgesPanel" style="display:none;margin-top:12px">
+        <div class="small" style="margin-bottom:8px">Available Badges</div>
+
+        <div id="badgesGrid"></div>
+
+        <div style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <select id="badgeSelect" class="input" style="max-width:260px">
+            <option value="">— Quick award badge —</option>
+            <option value="Roadmap Champion">Roadmap Champion</option>
+            <option value="Project Master">Project Master</option>
+            <option value="Interview Pro">Interview Pro</option>
+            <option value="Resume Perfect">Resume Perfect</option>
+            <option value="Streak 7 Days">Streak 7 Days</option>
+          </select>
+          <button id="awardBadgeBtn" class="btn">Award Badge</button>
+          <div style="margin-left:auto" class="small">Unlocked: <span id="unlockedCount">0</span></div>
+        </div>
+      </div>
+    </div>
+
+    <footer style="margin-top:14px;text-align:center;color:var(--muted)">Achievement Badges • Life Navigator — Powered by NeuroChamp</footer>
+  </div>
+
+  <!-- popup -->
+  <div id="badgeUnlockPopup" role="status" aria-live="assertive">
+    <div class="pop-ico">🏆</div>
+    <div>
+      <div id="popupTitle" style="font-weight:900">Badge Unlocked</div>
+      <div id="popupSub" style="font-weight:800;font-size:13px;opacity:0.95">You earned Roadmap Champion</div>
+    </div>
+  </div>
+
+<script>
+/* Themed Achievement Badges — standalone page
+   Storage key: 'ln_badges'
+   Call window.awardBadge('Badge Name') to award from console or other scripts.
+*/
+
+(function(){
+  const STORAGE_KEY = 'ln_badges';
+  const badgesDef = [
+    { id:'Roadmap Champion', title:'Roadmap Champion', desc:'Completed a full 8-sem roadmap', ico:'🗺️', color:'linear-gradient(135deg,var(--accentA),var(--accentB))' },
+    { id:'Project Master', title:'Project Master', desc:'Built & saved 3 projects', ico:'🛠️', color:'linear-gradient(135deg,var(--accentC),var(--accentA))' },
+    { id:'Interview Pro', title:'Interview Pro', desc:'Passed 5 mock interviews', ico:'🎤', color:'linear-gradient(135deg,var(--accentB),var(--accentC))' },
+    { id:'Resume Perfect', title:'Resume Perfect', desc:'Resume Analyzer score ≥ 85%', ico:'📄', color:'linear-gradient(135deg,#9be7ff,#ffd3a6)' },
+    { id:'Streak 7 Days', title:'Streak 7 Days', desc:'Active 7 days in a row', ico:'🔥', color:'linear-gradient(135deg,#ff9b6b,#ff80d0)' }
+  ];
+
+  // DOM
+  const openBtn = document.getElementById('openBadgesPanel');
+  const badgesPanel = document.getElementById('badgesPanel');
+  const badgesGrid = document.getElementById('badgesGrid');
+  const awardBtn = document.getElementById('awardBadgeBtn');
+  const badgeSelect = document.getElementById('badgeSelect');
+  const unlockedCountEl = document.getElementById('unlockedCount');
+  const exportBtn = document.getElementById('exportBadgesBtn');
+  const resetBtn = document.getElementById('resetBadgesBtn');
+  const popup = document.getElementById('badgeUnlockPopup');
+  const popupTitle = document.getElementById('popupTitle');
+  const popupSub = document.getElementById('popupSub');
+
+  // load/save
+  function loadBadges(){ try{ return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; }catch(e){ return {}; } }
+  function saveBadges(obj){ localStorage.setItem(STORAGE_KEY, JSON.stringify(obj)); renderBadges(); }
+
+  // render grid
+  function renderBadges(){
+    const state = loadBadges();
+    badgesGrid.innerHTML = '';
+    let unlocked = 0;
+    badgesDef.forEach(b => {
+      const owned = !!state[b.id];
+      if(owned) unlocked++;
+      const card = document.createElement('div');
+      card.className = 'badge-card ' + (owned ? 'unlocked' : 'locked');
+      card.innerHTML = `
+        <div class="badge-ico" aria-hidden="true" style="background:${b.color};">${b.ico}</div>
+        <div class="badge-title">${b.title}</div>
+        <div class="badge-desc">${b.desc}</div>
+        ${owned ? '<div class="small" style="opacity:0.9;margin-top:6px">Unlocked</div>' : '<div class="small" style="opacity:0.6;margin-top:6px">Locked</div>'}
+      `;
+      badgesGrid.appendChild(card);
+    });
+    unlockedCountEl.textContent = unlocked;
+  }
+
+  // award function (exposed)
+  window.awardBadge = function(badgeId){
+    const state = loadBadges();
+    if(state[badgeId]) return; // already
+    state[badgeId] = { earnedAt: new Date().toISOString() };
+    saveBadges(state);
+    showUnlockPopup(badgeId);
+  };
+
+  // popup + sparkles
+  function showUnlockPopup(badgeId){
+    const def = badgesDef.find(x=>x.id===badgeId) || { title: badgeId };
+    popupTitle.textContent = 'Badge Unlocked!';
+    popupSub.textContent = def.title;
+    popup.style.display = 'flex';
+
+    // create sparkles inside popup
+    const sparks = [];
+    for(let i=0;i<12;i++){
+      const s = document.createElement('div');
+      s.style.position='absolute';
+      s.style.width = s.style.height = (6 + Math.random()*8) + 'px';
+      s.style.borderRadius = '50%';
+      s.style.left = (50 + (Math.random()*200 - 100)) + 'px';
+      s.style.top = (40 + (Math.random()*80 - 40)) + 'px';
+      s.style.background = (i%2? 'rgba(255,128,208,0.95)' : 'rgba(123,226,255,0.95)');
+      s.style.opacity = 0.95;
+      s.style.transform = 'translate(-50%,-50%) scale(0.2)';
+      popup.appendChild(s);
+      sparks.push(s);
+      s.animate([
+        { transform:'translate(-50%,-50%) scale(0.2)', opacity:0.95 },
+        { transform:`translate(-50%,-50%) translate(${(Math.random()*180-90)}px,${(Math.random()*140-70)}px) scale(1)`, opacity:0 }
+      ], { duration:900 + Math.random()*700, easing:'cubic-bezier(.2,.9,.2,1)' });
+      setTimeout(()=> { try{ s.remove(); }catch(e){} }, 1600);
+    }
+
+    popup.animate([{ transform:'translateY(-20px)', opacity:0 }, { transform:'translateY(0)', opacity:1 }], { duration:360, easing:'cubic-bezier(.2,.9,.2,1)' });
+    setTimeout(()=> {
+      popup.animate([{ transform:'translateY(0)', opacity:1 }, { transform:'translateY(-20px)', opacity:0 }], { duration:360, easing:'cubic-bezier(.2,.9,.2,1)' });
+      setTimeout(()=> popup.style.display = 'none', 420);
+    }, 2100);
+  }
+
+  // wire UI
+  awardBtn.addEventListener('click', ()=> {
+    const v = badgeSelect.value;
+    if(!v) return alert('Pick a badge to award');
+    awardBadge(v);
+  });
+  exportBtn.addEventListener('click', ()=> {
+    const data = loadBadges(); const filename = 'badges_export.json';
+    const blob = new Blob([JSON.stringify(data,null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=filename; a.click(); setTimeout(()=> URL.revokeObjectURL(a.href),4000);
+  });
+  resetBtn.addEventListener('click', ()=> {
+    if(!confirm('Reset all badges? This cannot be undone.')) return;
+    localStorage.removeItem(STORAGE_KEY); renderBadges();
+  });
+  openBtn.addEventListener('click', ()=> {
+    badgesPanel.style.display = badgesPanel.style.display === 'none' ? 'block' : 'none';
+    renderBadges();
+  });
+
+  // demo auto-hook: award 'Resume Perfect' if analysis exists
+  function demoAutoHooks(){
+    try{
+      const analysis = JSON.parse(localStorage.getItem('ln_profile_last_analysis') || '{}');
+      if(analysis && analysis.score && analysis.score >= 85) awardBadge('Resume Perfect');
+    }catch(e){}
+  }
+  setTimeout(()=> demoAutoHooks(), 900);
+
+  // init
+  renderBadges();
+})();
+</script>
+</body>
+</html>

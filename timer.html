@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Life Navigator — AI Study Timer (Pomodoro)</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg1:#030315; --bg2:#071028;
+    --accentA:#7be2ff; --accentB:#9b7bff; --accentC:#ff80d0;
+    --glass: rgba(255,255,255,0.03);
+    --muted: rgba(232,246,255,0.85);
+    --card-border: rgba(255,255,255,0.04);
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial;color:#e8f6ff;background:linear-gradient(180deg,var(--bg1),var(--bg2));-webkit-font-smoothing:antialiased}
+  .app{max-width:980px;margin:18px auto;padding:18px;min-height:100vh;position:relative}
+  .header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+  .brand{font-weight:900;font-size:20px}
+  .brand .accent{background:linear-gradient(90deg,var(--accentA),var(--accentB));-webkit-background-clip:text;color:transparent}
+  .badge{padding:6px 10px;border-radius:999px;background:linear-gradient(90deg,var(--accentA),var(--accentB));color:#06121a;font-weight:900}
+  /* planets cluster */
+  .canvas-wrap{position:fixed;inset:0;pointer-events:none;z-index:0}
+  .cluster{position:fixed;left:63%;top:14vh;width:420px;height:420px;transform:translateX(-18%);z-index:0;mix-blend-mode:screen;opacity:0.95}
+  .cluster .planet{position:absolute;border-radius:50%;box-shadow:0 20px 60px rgba(0,0,0,0.6), inset 0 -8px 14px rgba(0,0,0,0.25);transform-origin:center}
+  .p1{width:140px;height:140px;left:46%;top:6%;background:linear-gradient(90deg,var(--accentA),var(--accentB));animation:spinRev 40s linear infinite}
+  .p2{width:86px;height:86px;left:6%;top:52%;background:linear-gradient(90deg,#ffd36e,#ff914f);animation:spinRev 60s linear infinite}
+  .p3{width:58px;height:58px;left:44%;top:78%;background:linear-gradient(90deg,#b4ffd9,#9be7ff);animation:spinRev 28s linear infinite}
+  @keyframes spinRev{from{transform:rotate(0)}to{transform:rotate(-360deg)}}
+  .rays{position:fixed;left:10%;bottom:6vh;width:420px;height:420px;border-radius:50%;z-index:0;opacity:0.06;background:radial-gradient(closest-side, rgba(155,123,255,0.06), transparent 45%), conic-gradient(from 0deg, rgba(255,128,208,0.02), rgba(123,226,255,0.02));pointer-events:none}
+  /* main card */
+  .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:var(--radius);padding:18px;border:1px solid var(--card-border);box-shadow:0 26px 60px rgba(0,0,0,0.6);position:relative;z-index:2}
+  .title{font-weight:900;font-size:20px}
+  .small{color:var(--muted);font-size:0.95rem}
+  /* timer layout */
+  .timer-grid{display:grid;grid-template-columns:320px 1fr;gap:18px;align-items:start}
+  @media(max-width:880px){ .timer-grid{grid-template-columns:1fr} .cluster{display:none} }
+  .panel{padding:12px;border-radius:12px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.03)}
+  .big-time{font-size:56px;font-weight:900;text-align:center;margin:14px 0}
+  .mode-chip{display:inline-flex;padding:8px 12px;border-radius:999px;font-weight:800;background:linear-gradient(90deg,var(--accentB),var(--accentC));color:#06121a}
+  .controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .btn{padding:10px 12px;border-radius:10px;border:none;cursor:pointer;font-weight:900;background:linear-gradient(90deg,var(--accentB),var(--accentC));color:#06121a}
+  .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted)}
+  .field{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+  label.small{font-weight:700}
+  input[type="number"]{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:rgba(3,5,18,0.6);color:inherit}
+  .stat-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
+  .stat{padding:10px;border-radius:10px;background:linear-gradient(90deg, rgba(255,255,255,0.015), rgba(255,255,255,0.01));border:1px solid rgba(255,255,255,0.02);min-width:120px;text-align:center}
+  .log{max-height:220px;overflow:auto;padding:8px;border-radius:10px;margin-top:10px;border:1px dashed rgba(255,255,255,0.03)}
+  .tips{margin-top:10px;font-size:0.95rem}
+  .toggle{display:inline-flex;align-items:center;gap:8px}
+  .small-muted{font-size:0.9rem;color:rgba(232,246,255,0.7)}
+  /* progress ring */
+  .ring-wrap{display:flex;align-items:center;justify-content:center;padding:6px}
+  svg{display:block}
+  /* voice toggle */
+  .voice-on{background:linear-gradient(90deg,var(--accentA),var(--accentB));color:#06121a;padding:6px 10px;border-radius:8px;font-weight:900;border:none}
+</style>
+</head>
+<body>
+  <div class="canvas-wrap" aria-hidden="true">
+    <div class="cluster">
+      <div class="planet p1"></div>
+      <div class="planet p2"></div>
+      <div class="planet p3"></div>
+    </div>
+    <div class="rays"></div>
+  </div>
+
+  <div class="app">
+    <div class="header">
+      <div class="brand">Life <span class="accent">Navigator</span> <span class="accent">AI</span></div>
+      <div class="badge">Study Timer • Pomodoro</div>
+    </div>
+
+    <div class="card">
+      <div class="title">AI Study Timer — Pomodoro</div>
+      <div class="small">Use focused sessions with short breaks. The “AI” here provides smart motivational tips & progress insights saved locally.</div>
+
+      <div style="height:16px"></div>
+
+      <div class="timer-grid">
+        <!-- LEFT -->
+        <div class="panel">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div class="small-muted">Current Mode</div>
+            <div id="modeChip" class="mode-chip">Work</div>
+          </div>
+
+          <div class="big-time" id="timeDisplay">25:00</div>
+
+          <div style="display:flex;justify-content:center;gap:10px;align-items:center">
+            <div class="ring-wrap">
+              <!-- tiny circular progress -->
+              <svg id="progressRing" width="120" height="120" viewBox="0 0 120 120">
+                <defs></defs>
+                <circle cx="60" cy="60" r="52" stroke="rgba(255,255,255,0.06)" stroke-width="14" fill="none"></circle>
+                <circle id="progressArc" cx="60" cy="60" r="52" stroke="url(#grad1)" stroke-width="14" fill="none" stroke-linecap="round" transform="rotate(-90 60 60)" stroke-dasharray="326.7" stroke-dashoffset="0"></circle>
+                <defs>
+                  <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#7be2ff"></stop>
+                    <stop offset="100%" stop-color="#ff80d0"></stop>
+                  </linearGradient>
+                </defs>
+              </svg>
+            </div>
+          </div>
+
+          <div class="controls" style="justify-content:center;margin-top:12px">
+            <button id="startBtn" class="btn">Start</button>
+            <button id="pauseBtn" class="btn ghost" disabled>Pause</button>
+            <button id="skipBtn" class="btn ghost">Skip</button>
+            <button id="resetBtn" class="btn ghost">Reset</button>
+          </div>
+
+          <div class="field" style="margin-top:12px">
+            <label class="small">Auto-start next session</label>
+            <label class="toggle small-muted"><input type="checkbox" id="autoStart" /> Enable</label>
+          </div>
+
+          <div class="field">
+            <label class="small">Voice tips</label>
+            <label class="toggle"><input type="checkbox" id="voiceTips" /> Speak tips</label>
+          </div>
+
+          <div class="stat-row">
+            <div class="stat">
+              <div class="small-muted">Pomodoros today</div>
+              <div id="todayCount" style="font-weight:900;font-size:20px">0</div>
+            </div>
+            <div class="stat">
+              <div class="small-muted">Completed sessions</div>
+              <div id="totalCount" style="font-weight:900;font-size:20px">0</div>
+            </div>
+            <div class="stat">
+              <div class="small-muted">Current streak</div>
+              <div id="streakCount" style="font-weight:900;font-size:20px">0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT -->
+        <div>
+          <div class="panel">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div class="small-muted">Timer Settings</div>
+              <div class="small-muted">Default in minutes</div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
+              <div class="field">
+                <label class="small">Work</label>
+                <input id="workMinutes" type="number" min="1" max="180" value="25" />
+              </div>
+              <div class="field">
+                <label class="small">Short break</label>
+                <input id="shortMinutes" type="number" min="1" max="60" value="5" />
+              </div>
+              <div class="field">
+                <label class="small">Long break</label>
+                <input id="longMinutes" type="number" min="5" max="90" value="15" />
+              </div>
+              <div class="field">
+                <label class="small">Cycles before long break</label>
+                <input id="cyclesBeforeLong" type="number" min="1" max="8" value="4" />
+              </div>
+            </div>
+
+            <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+              <button id="applySettings" class="btn">Apply</button>
+              <button id="notifyPermission" class="btn ghost">Enable Notifications</button>
+              <button id="clearStats" class="btn ghost">Clear Today Stats</button>
+            </div>
+
+            <div class="tips">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <div class="small-muted">Study Tip</div>
+                <div class="small-muted">AI suggestion</div>
+              </div>
+              <div id="tipText" style="margin-top:8px;font-weight:700">Set a goal for this session (e.g., "Read ch 3 and solve 2 problems").</div>
+              <div style="margin-top:8px" class="small-muted">Tip will update at the start of each work session.</div>
+
+              <div style="margin-top:12px">
+                <div class="small-muted">Session Log</div>
+                <div id="sessionLog" class="log small-muted">No sessions yet.</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="height:12px"></div>
+
+          <div class="panel">
+            <div class="small-muted" style="margin-bottom:8px">Quick Actions</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button id="shortSprint" class="btn ghost">Quick Sprint 15m</button>
+              <button id="focus60" class="btn ghost">Focus 60m</button>
+              <button id="markComplete" class="btn">Mark Session Complete</button>
+            </div>
+            <div style="margin-top:8px" class="small-muted">Use Quick Actions to demo timer behavior quickly during presentation.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="height:14px"></div>
+    <div class="small-muted" style="text-align:center">Life Navigator — Study Timer • Powered by NeuroChamp</div>
+  </div>
+
+<script>
+/* AI Study Timer — Pomodoro
+   - Local-only JS
+   - Stores daily stats & sessions in localStorage
+   - Desktop notifications (asks permission)
+   - Voice tips using SpeechSynthesis if enabled
+*/
+
+/* ======= Utility & storage ======= */
+const STORAGE_STATS = 'ln_study_stats_v1';
+function nowDateStr(){ const d = new Date(); return d.toISOString().slice(0,10); }
+
+function loadStats(){
+  try{ return JSON.parse(localStorage.getItem(STORAGE_STATS)) || {}; } catch(e){ return {}; }
+}
+function saveStats(obj){ localStorage.setItem(STORAGE_STATS, JSON.stringify(obj)); }
+
+/* ======= Elements ======= */
+const timeDisplay = document.getElementById('timeDisplay');
+const startBtn = document.getElementById('startBtn');
+const pauseBtn = document.getElementById('pauseBtn');
+const skipBtn = document.getElementById('skipBtn');
+const resetBtn = document.getElementById('resetBtn');
+const modeChip = document.getElementById('modeChip');
+const progressArc = document.getElementById('progressArc');
+
+const workMinutesIn = document.getElementById('workMinutes');
+const shortMinutesIn = document.getElementById('shortMinutes');
+const longMinutesIn = document.getElementById('longMinutes');
+const cyclesBeforeLongIn = document.getElementById('cyclesBeforeLong');
+const applySettingsBtn = document.getElementById('applySettings');
+const autoStartCheckbox = document.getElementById('autoStart');
+const voiceTipsCheckbox = document.getElementById('voiceTips');
+const notifyBtn = document.getElementById('notifyPermission');
+
+const todayCountEl = document.getElementById('todayCount');
+const totalCountEl = document.getElementById('totalCount');
+const streakCountEl = document.getElementById('streakCount');
+
+const tipText = document.getElementById('tipText');
+const sessionLog = document.getElementById('sessionLog');
+
+const clearStatsBtn = document.getElementById('clearStats');
+const shortSprintBtn = document.getElementById('shortSprint');
+const focus60Btn = document.getElementById('focus60');
+const markCompleteBtn = document.getElementById('markComplete');
+
+/* ======= Timer state ======= */
+let workMinutes = parseInt(workMinutesIn.value,10) || 25;
+let shortMinutes = parseInt(shortMinutesIn.value,10) || 5;
+let longMinutes = parseInt(longMinutesIn.value,10) || 15;
+let cyclesBeforeLong = parseInt(cyclesBeforeLongIn.value,10) || 4;
+
+let mode = 'work'; // 'work' | 'short' | 'long'
+let timerSeconds = workMinutes * 60;
+let timerInterval = null;
+let isRunning = false;
+let completedCycles = 0; // counts finished work sessions since last long break
+
+/* ======= initialize ======= */
+function formatTime(s){
+  const m = Math.floor(s/60).toString().padStart(2,'0');
+  const sec = Math.floor(s%60).toString().padStart(2,'0');
+  return `${m}:${sec}`;
+}
+
+function updateDisplay(){
+  timeDisplay.textContent = formatTime(timerSeconds);
+  modeChip.textContent = mode === 'work' ? 'Work' : (mode === 'short' ? 'Short Break' : 'Long Break');
+  // progress arc - compute dashoffset
+  const radius = 52;
+  const circumference = 2 * Math.PI * radius;
+  let totalForMode = (mode === 'work' ? workMinutes : (mode === 'short' ? shortMinutes : longMinutes)) * 60;
+  let fraction = 1 - (timerSeconds / Math.max(1,totalForMode));
+  const dash = circumference * fraction;
+  progressArc.style.strokeDasharray = String(circumference);
+  progressArc.style.strokeDashoffset = String(circumference - dash);
+}
+
+/* ======= notifications & voice ======= */
+function notify(title, body){
+  if(window.Notification && Notification.permission === 'granted'){
+    try{ new Notification(title, { body }); } catch(e){ console.warn(e); }
+  }
+}
+function speak(text){
+  if(!voiceTipsCheckbox.checked) return;
+  if('speechSynthesis' in window){
+    try{
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'en-IN';
+      u.rate = 1.0;
+      u.pitch = 1.0;
+      window.speechSynthesis.speak(u);
+    }catch(e){ console.warn('TTS error', e); }
+  }
+}
+
+/* ======= AI-style tips (local heuristic) ======= */
+const TIP_POOL = [
+  "Break a big task into 3 smaller actions — do the first one this session.",
+  "Use active recall: after reading, close notes and recall key points aloud.",
+  "If stuck, switch to a quick related exercise for 10 minutes, then return.",
+  "Make a tiny checklist: goal, approach, expected answer — follow it.",
+  "Teach the concept to an imaginary student for 10 minutes — huge retention.",
+  "Set a micro-goal: 'Solve 2 examples' and reward yourself for completion.",
+  "Record a quick 30s summary at the end of session — it helps memory.",
+  "Prioritize tasks by impact: what will most improve your project/resume?",
+  "Focus on understanding first; memorize only what you can't deduce later.",
+  "Rotate subjects weekly to avoid burnout and improve long-term recall."
+];
+function pickTip(context){
+  // context can be 'work' or otherwise - pick a tip relevant to work
+  const idx = Math.floor(Math.random() * TIP_POOL.length);
+  return TIP_POOL[idx];
+}
+
+/* ======= stats & logs ======= */
+function loadTodayStats(){
+  const stats = loadStats();
+  const today = nowDateStr();
+  return stats[today] || { completed:0, sessions: [] };
+}
+function incrementSessionRecord(entry){
+  const stats = loadStats();
+  const today = nowDateStr();
+  if(!stats[today]) stats[today] = { completed:0, sessions: [] };
+  stats[today].completed = (stats[today].completed || 0) + 1;
+  stats[today].sessions.push(entry);
+  saveStats(stats);
+  renderStats();
+}
+function renderStats(){
+  const stats = loadStats();
+  const today = nowDateStr();
+  const todayData = stats[today] || { completed:0, sessions: [] };
+  const total = Object.values(stats).reduce((acc, v)=> acc + (v.completed||0), 0);
+  let streak = 0;
+  // compute simple streak (consecutive days with completed>0)
+  const days = Object.keys(stats).sort().reverse();
+  let last = null;
+  for(let i=0;i<days.length;i++){
+    const d = days[i];
+    const dt = new Date(d);
+    if(i===0){ if(stats[d].completed>0) { streak = 1; last = dt; } else break; }
+    else{
+      const prev = new Date(days[i-1]);
+      const diff = (prev - dt)/(1000*60*60*24);
+      if(diff === 1 && stats[d].completed>0) streak++;
+      else break;
+    }
+  }
+  todayCountEl.textContent = todayData.completed || 0;
+  totalCountEl.textContent = total || 0;
+  streakCountEl.textContent = streak || 0;
+
+  // session log render
+  const logEl = sessionLog;
+  if(todayData.sessions && todayData.sessions.length){
+    logEl.innerHTML = todayData.sessions.slice().reverse().map(s=>(`<div style="padding:8px;border-bottom:1px dashed rgba(255,255,255,0.03)"><strong>${s.type}</strong> • ${s.length}m — ${new Date(s.t).toLocaleTimeString()}</div>`)).join('');
+  } else {
+    logEl.innerHTML = '<div style="opacity:0.85">No sessions yet.</div>';
+  }
+}
+
+/* ======= timer control functions ======= */
+function setMode(newMode){
+  mode = newMode;
+  if(mode === 'work') timerSeconds = workMinutes * 60;
+  else if(mode === 'short') timerSeconds = shortMinutes * 60;
+  else timerSeconds = longMinutes * 60;
+  updateTip();
+  updateDisplay();
+}
+
+function startTimer(){
+  if(isRunning) return;
+  isRunning = true;
+  startBtn.disabled = true;
+  pauseBtn.disabled = false;
+  pauseBtn.textContent = 'Pause';
+  // tick every 1 second
+  timerInterval = setInterval(()=> {
+    timerSeconds--;
+    if(timerSeconds <= 0){
+      // session finished
+      clearInterval(timerInterval);
+      isRunning = false;
+      onSessionComplete();
+    }
+    updateDisplay();
+  }, 1000);
+}
+
+function pauseTimer(){
+  if(!isRunning) return;
+  isRunning = false;
+  startBtn.disabled = false;
+  pauseBtn.disabled = true;
+  clearInterval(timerInterval);
+}
+
+function resetTimer(){
+  clearInterval(timerInterval);
+  isRunning = false;
+  setMode('work');
+  completedCycles = 0;
+  startBtn.disabled = false;
+  pauseBtn.disabled = true;
+}
+
+/* on session finish */
+function onSessionComplete(){
+  // determine what just finished
+  if(mode === 'work'){
+    completedCycles++;
+    // record session
+    incrementSessionRecord({ type: 'Work', length: workMinutes, t: Date.now() });
+    notify('Pomodoro complete', `You finished a ${workMinutes}-minute session`);
+    speak(`Great job! You completed a ${workMinutes} minute session.`);
+    // after work: go to short or long depending on cyclesBeforeLong
+    if(completedCycles % cyclesBeforeLong === 0){
+      setMode('long');
+    } else {
+      setMode('short');
+    }
+  } else {
+    // break finished
+    incrementSessionRecord({ type: mode === 'short' ? 'Short Break' : 'Long Break', length: mode === 'short' ? shortMinutes : longMinutes, t: Date.now() });
+    notify('Break finished', 'Ready for next work session?');
+    speak('Break finished. Ready to focus again?');
+    if(mode === 'long'){
+      completedCycles = 0;
+      setMode('work');
+    } else {
+      setMode('work');
+    }
+  }
+  renderStats();
+  updateDisplay();
+  // auto-start next if enabled
+  if(autoStartCheckbox.checked){
+    startTimer();
+  } else {
+    startBtn.disabled = false;
+    pauseBtn.disabled = true;
+  }
+  // update tip for the new mode
+  updateTip();
+}
+
+/* ======= tip updater ======= */
+function updateTip(){
+  const tip = (mode === 'work') ? pickTip('work') : (mode === 'short' ? 'Take a short walk and hydrate' : 'Use this time to relax your eyes and stretch');
+  tipText.textContent = tip;
+  if(mode === 'work' && voiceTipsCheckbox.checked){
+    // short verbal prompt at start of work
+    speak(tip);
+  }
+}
+
+/* ======= apply settings handler ======= */
+applySettingsBtn.addEventListener('click', ()=>{
+  workMinutes = Math.max(1, parseInt(workMinutesIn.value,10) || 25);
+  shortMinutes = Math.max(1, parseInt(shortMinutesIn.value,10) || 5);
+  longMinutes = Math.max(5, parseInt(longMinutesIn.value,10) || 15);
+  cyclesBeforeLong = Math.max(1, parseInt(cyclesBeforeLongIn.value,10) || 4);
+  setMode('work');
+  saveConfig();
+  alert('Settings applied');
+});
+
+/* ======= start/pause/skip/reset UI ======= */
+startBtn.addEventListener('click', ()=>{ startTimer(); });
+pauseBtn.addEventListener('click', ()=>{ pauseTimer(); });
+skipBtn.addEventListener('click', ()=>{
+  // skipping behaves as if timer reached 0
+  clearInterval(timerInterval);
+  isRunning = false;
+  onSessionComplete();
+});
+resetBtn.addEventListener('click', ()=>{ if(confirm('Reset timer and cycles?')) resetTimer(); });
+
+/* quick actions */
+shortSprintBtn.addEventListener('click', ()=> { workMinutesIn.value = 15; applySettingsBtn.click(); startBtn.click(); });
+focus60Btn.addEventListener('click', ()=> { workMinutesIn.value = 60; applySettingsBtn.click(); startBtn.click(); });
+markCompleteBtn.addEventListener('click', ()=> { if(mode === 'work'){ onSessionComplete(); } else alert('You can only mark work sessions complete.'); });
+
+/* notification permission */
+notifyBtn.addEventListener('click', ()=>{
+  if('Notification' in window){
+    Notification.requestPermission().then(p=> {
+      if(p === 'granted') alert('Notifications enabled');
+      else alert('Notifications blocked');
+    });
+  } else alert('Notifications not supported in this browser.');
+});
+
+/* clear stats */
+clearStatsBtn.addEventListener('click', ()=>{
+  if(!confirm('Clear all saved stats?')) return;
+  localStorage.removeItem(STORAGE_STATS);
+  renderStats();
+});
+
+/* save config (optional) */
+function saveConfig(){
+  try{
+    const cfg = { workMinutes, shortMinutes, longMinutes, cyclesBeforeLong, autoStart: autoStartCheckbox.checked, voiceTips: voiceTipsCheckbox.checked };
+    localStorage.setItem('ln_study_cfg', JSON.stringify(cfg));
+  }catch(e){}
+}
+function loadConfig(){
+  try{
+    const raw = localStorage.getItem('ln_study_cfg');
+    if(!raw) return;
+    const cfg = JSON.parse(raw);
+    workMinutes = cfg.workMinutes || workMinutes;
+    shortMinutes = cfg.shortMinutes || shortMinutes;
+    longMinutes = cfg.longMinutes || longMinutes;
+    cyclesBeforeLong = cfg.cyclesBeforeLong || cyclesBeforeLong;
+    autoStartCheckbox.checked = !!cfg.autoStart;
+    voiceTipsCheckbox.checked = !!cfg.voiceTips;
+    workMinutesIn.value = workMinutes;
+    shortMinutesIn.value = shortMinutes;
+    longMinutesIn.value = longMinutes;
+    cyclesBeforeLongIn.value = cyclesBeforeLong;
+  }catch(e){}
+}
+
+/* init */
+function init(){
+  loadConfig();
+  setMode('work');
+  renderStats();
+  updateDisplay();
+  // prepare progress arc stroke length
+  const r = 52;
+  const c = 2 * Math.PI * r;
+  progressArc.style.strokeDasharray = String(c);
+  progressArc.style.strokeDashoffset = String(c);
+  // request voices warmup
+  if('speechSynthesis' in window) window.speechSynthesis.getVoices();
+}
+init();
+
+/* allow external calls to award a session? (expose minimal API) */
+window.studyTimer = {
+  awardQuickSession: function(mins=25){
+    incrementSessionRecord({ type:'Manual', length: mins, t: Date.now() });
+    renderStats();
+  },
+  resetAll: function(){ localStorage.removeItem(STORAGE_STATS); renderStats(); }
+};
+
+</script>
+</body>
+</html>

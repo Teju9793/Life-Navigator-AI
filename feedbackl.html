@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Feedback — Life Navigator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg1:#030315; --bg2:#071028;
+      --accent1:#7be2ff; --accent2:#b57bff;
+      --neon1:#37f0ff; --neon2:#9b6bff;
+      --glass: rgba(255,255,255,0.03);
+      --card-border: rgba(255,255,255,0.06);
+      --text:#e8f6ff;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family:Inter,system-ui,Segoe UI,Roboto,sans-serif;
+      background:linear-gradient(180deg,var(--bg1),var(--bg2));
+      color:var(--text); min-height:100vh; -webkit-font-smoothing:antialiased;
+    }
+    /* starfield */
+    #stars{position:fixed;inset:0;z-index:0}
+    .wrap{position:relative;z-index:2;max-width:1000px;margin:0 auto;padding:28px}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    .brand{font-weight:900;font-size:20px}
+    .subtitle{opacity:0.85;font-size:13px}
+
+    .back {
+      padding:8px 14px;border-radius:10px;background:linear-gradient(90deg,var(--accent1),var(--accent2));
+      color:#06121a;font-weight:800;text-decoration:none;box-shadow:0 10px 30px rgba(123,226,255,0.12);
+    }
+
+    .grid{display:grid;grid-template-columns:1fr 380px;gap:18px}
+    @media(max-width:980px){ .grid{grid-template-columns:1fr} }
+
+    .panel{
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:12px;padding:16px;border:1px solid var(--card-border);
+      backdrop-filter: blur(10px); box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    }
+
+    .section-title{font-weight:900;margin-bottom:8px}
+    .muted{opacity:0.82;font-size:13px}
+
+    label{display:block;font-weight:700;margin-bottom:6px;font-size:14px}
+    input[type="text"], select, textarea {
+      width:100%; padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.06);
+      background:transparent;color:var(--text);outline:none;font-size:14px;
+    }
+    textarea{min-height:110px;resize:vertical}
+
+    .row{display:flex;gap:12px}
+    .col{flex:1}
+
+    .rating-stars{display:flex;gap:8px;align-items:center;margin-top:6px}
+    .star{width:36px;height:36px;border-radius:8px;display:grid;place-items:center;background:rgba(255,255,255,0.02);cursor:pointer;border:1px solid rgba(255,255,255,0.04);font-weight:900}
+    .star.active{background:linear-gradient(90deg,var(--neon1),var(--neon2));color:#021018;box-shadow:0 12px 30px rgba(59,150,255,0.08)}
+
+    .btn{
+      padding:10px 14px;border-radius:12px;border:0;background:linear-gradient(90deg,var(--neon1),var(--neon2));
+      color:#021018;font-weight:900;cursor:pointer;
+    }
+    .btn-ghost{padding:9px 12px;border-radius:10px;border:1px solid var(--card-border);background:transparent;color:var(--text);font-weight:700;cursor:pointer}
+
+    .recent-list{display:flex;flex-direction:column;gap:12px;margin-top:8px}
+    .fb-card{background:rgba(255,255,255,0.02);padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.03)}
+    .fb-meta{font-size:13px;opacity:0.9;margin-bottom:6px}
+
+    .small{font-size:13px;opacity:0.85}
+    .controls{display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap}
+
+    .hint{font-size:13px;opacity:0.8;margin-top:10px}
+  </style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+
+<div class="wrap">
+  <header>
+    <div style="display:flex;align-items:center;gap:12px">
+      <a class="back" href="Dash.html">← Back</a>
+      <div>
+        <div class="brand">Feedback</div>
+        <div class="subtitle muted">Help us improve Life Navigator</div>
+      </div>
+    </div>
+    <div class="muted">Your feedback matters • Anonymous allowed</div>
+  </header>
+
+  <div class="grid">
+    <!-- LEFT: Feedback form -->
+    <div class="panel">
+      <div class="section-title">Submit Feedback</div>
+      <div class="muted">Share suggestions, report bugs or request features.</div>
+
+      <div style="height:12px"></div>
+
+      <label for="name">Name (optional)</label>
+      <input id="name" type="text" placeholder="Your name">
+
+      <div style="height:10px"></div>
+
+      <div class="row">
+        <div class="col">
+          <label for="dept">Department / Semester (optional)</label>
+          <input id="dept" type="text" placeholder="e.g., CSE - 6th sem">
+        </div>
+        <div style="width:140px">
+          <label for="category">Category</label>
+          <select id="category">
+            <option value="General">General Feedback</option>
+            <option value="UI">UI / Design</option>
+            <option value="Performance">Performance</option>
+            <option value="Bug">Bug Report</option>
+            <option value="Feature">Feature Request</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="height:12px"></div>
+
+      <label>Rating</label>
+      <div class="rating-stars" id="ratingStars" aria-hidden="false">
+        <div class="star" data-val="5">5</div>
+        <div class="star" data-val="4">4</div>
+        <div class="star" data-val="3">3</div>
+        <div class="star" data-val="2">2</div>
+        <div class="star" data-val="1">1</div>
+      </div>
+
+      <div style="height:12px"></div>
+
+      <label for="message">Feedback Message</label>
+      <textarea id="message" placeholder="Write your feedback..."></textarea>
+
+      <div class="controls">
+        <button id="submitBtn" class="btn">Submit Feedback</button>
+        <button id="clearForm" class="btn-ghost">Clear</button>
+        <button id="exportBtn" class="btn-ghost">Export All</button>
+        <button id="copyBtn" class="btn-ghost">Copy Latest</button>
+      </div>
+
+      <div class="hint">Feedback is saved locally. If you want, I can add Google Sheet / Firebase integration later.</div>
+    </div>
+
+    <!-- RIGHT: Recent feedback -->
+    <div class="panel">
+      <div class="section-title">Recent Feedback (local)</div>
+      <div class="muted small">Reviews submitted from this device (latest first)</div>
+
+      <div id="recent" class="recent-list"></div>
+
+      <div style="height:12px"></div>
+      <div class="small muted">You can edit or remove entries from local storage using the buttons below each card.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* Starfield */
+const cvs = document.getElementById('stars'), ctx = cvs.getContext('2d');
+function rs(){ cvs.width = innerWidth; cvs.height = innerHeight; } rs(); addEventListener('resize', rs);
+(function anim(){ ctx.clearRect(0,0,cvs.width,cvs.height); for(let i=0;i<140;i++){ ctx.fillStyle = 'rgba(255,255,255,'+(Math.random()*0.5)+')'; ctx.fillRect(Math.random()*cvs.width, Math.random()*cvs.height, 1,1); } requestAnimationFrame(anim); })();
+
+/* Elements */
+const nameEl = document.getElementById('name');
+const deptEl = document.getElementById('dept');
+const categoryEl = document.getElementById('category');
+const messageEl = document.getElementById('message');
+const ratingStars = document.getElementById('ratingStars');
+const submitBtn = document.getElementById('submitBtn');
+const clearForm = document.getElementById('clearForm');
+const recentEl = document.getElementById('recent');
+const exportBtn = document.getElementById('exportBtn');
+const copyBtn = document.getElementById('copyBtn');
+
+let currentRating = 5;
+
+/* Rating click */
+ratingStars.addEventListener('click', (e)=>{
+  const star = e.target.closest('.star');
+  if(!star) return;
+  const val = Number(star.dataset.val) || 5;
+  setRating(val);
+});
+function setRating(v){
+  currentRating = v;
+  Array.from(ratingStars.children).forEach(s=>{
+    const sv = Number(s.dataset.val);
+    if(sv <= v) s.classList.add('active'); else s.classList.remove('active');
+  });
+}
+
+/* Feedback storage helpers */
+const STORAGE_KEY = 'life_navigator_feedback_v1';
+
+function loadAll(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return [];
+    return JSON.parse(raw);
+  }catch(e){ return []; }
+}
+function saveAll(arr){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
+}
+
+/* Render recent */
+function renderRecent(){
+  const all = loadAll();
+  recentEl.innerHTML = '';
+  if(all.length === 0){
+    recentEl.innerHTML = '<div class="small muted">No feedback yet.</div>';
+    return;
+  }
+  const latest = all.slice().reverse(); // show latest first
+  latest.forEach((f, idx)=>{
+    const el = document.createElement('div');
+    el.className = 'fb-card';
+    el.innerHTML = `
+      <div class="fb-meta"><strong>${escapeHtml(f.name || 'Anonymous')}</strong> • ${escapeHtml(f.dept||'—')} • <em>${escapeHtml(f.category)}</em></div>
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
+         <div style="font-weight:900;padding:6px 10px;border-radius:8px;background:linear-gradient(90deg,var(--neon1),var(--neon2));color:#021018">${f.rating}/5</div>
+         <div class="small" style="opacity:0.9">Submitted: ${new Date(f.when).toLocaleString()}</div>
+      </div>
+      <div style="margin-bottom:8px">${escapeHtml(f.message)}</div>
+      <div style="display:flex;gap:8px">
+        <button class="btn-ghost edit" data-i="${all.length - 1 - idx}">Edit</button>
+        <button class="btn-ghost remove" data-i="${all.length - 1 - idx}">Remove</button>
+      </div>
+    `;
+    recentEl.appendChild(el);
+  });
+
+  // attach actions
+  recentEl.querySelectorAll('.remove').forEach(btn=>{
+    btn.addEventListener('click', (e)=>{
+      const i = Number(btn.dataset.i);
+      if(!confirm('Remove this feedback?')) return;
+      const all = loadAll();
+      all.splice(i,1);
+      saveAll(all);
+      renderRecent();
+    });
+  });
+  recentEl.querySelectorAll('.edit').forEach(btn=>{
+    btn.addEventListener('click', (e)=>{
+      const i = Number(btn.dataset.i);
+      const all = loadAll();
+      const f = all[i];
+      if(!f) return;
+      // load into form for editing (we will remove the old entry; user must submit)
+      nameEl.value = f.name || '';
+      deptEl.value = f.dept || '';
+      categoryEl.value = f.category || 'General';
+      messageEl.value = f.message || '';
+      setRating(f.rating || 5);
+      // remove entry
+      all.splice(i,1);
+      saveAll(all);
+      renderRecent();
+      window.scrollTo({top:0,behavior:'smooth'});
+    });
+  });
+}
+
+/* escape HTML */
+function escapeHtml(s){ if(!s) return ''; return String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+
+/* Submit */
+submitBtn.addEventListener('click', ()=>{
+  const name = nameEl.value.trim();
+  const dept = deptEl.value.trim();
+  const category = categoryEl.value;
+  const message = messageEl.value.trim();
+  const rating = currentRating || 5;
+  if(message.length < 6){ alert('Please write a brief feedback message (at least 6 characters).'); messageEl.focus(); return; }
+
+  const entry = { id: Date.now(), name: name || '', dept: dept || '', category, message, rating, when: Date.now() };
+  const all = loadAll();
+  all.push(entry);
+  saveAll(all);
+
+  // UI feedback
+  alert('Thank you — feedback saved locally.');
+  // clear form
+  nameEl.value = ''; deptEl.value=''; messageEl.value=''; setRating(5); categoryEl.value='General';
+  renderRecent();
+});
+
+/* Clear form */
+clearForm.addEventListener('click', ()=>{
+  if(!confirm('Clear the form?')) return;
+  nameEl.value = ''; deptEl.value=''; messageEl.value=''; categoryEl.value='General'; setRating(5);
+});
+
+/* Export all as JSON file */
+exportBtn.addEventListener('click', ()=>{
+  const all = loadAll();
+  if(all.length === 0){ alert('No feedback to export'); return; }
+  const blob = new Blob([JSON.stringify(all, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = `feedback_export_${Date.now()}.json`; document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+});
+
+/* Copy latest feedback to clipboard */
+copyBtn.addEventListener('click', async ()=>{
+  const all = loadAll();
+  if(all.length === 0){ alert('No feedback to copy'); return; }
+  const last = all[all.length - 1];
+  const text = `Feedback - ${new Date(last.when).toLocaleString()}\nName: ${last.name || 'Anonymous'}\nDept: ${last.dept || '-'}\nCategory: ${last.category}\nRating: ${last.rating}/5\nMessage:\n${last.message}`;
+  try{ await navigator.clipboard.writeText(text); alert('Latest feedback copied to clipboard'); } catch(e){ alert('Copy failed'); }
+});
+
+/* initialize */
+setRating(5);
+renderRecent();
+
+</script>
+</body>
+</html>

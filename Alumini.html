@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="kn">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Alumni Connect — Life Navigator</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg1:#030315; --bg2:#071028;
+  --accent1: #7be2ff; --accent2:#b57bff;
+  --card-bg: rgba(255,255,255,0.03);
+  --glass: rgba(255,255,255,0.04);
+}
+*{box-sizing:border-box;margin:0;padding:0;font-family:Inter, system-ui, -apple-system;}
+body{
+  min-height:100vh;
+  background: linear-gradient(180deg,var(--bg1),var(--bg2));
+  color:#e8f6ff;
+  padding:22px;
+}
+
+/* header */
+.header{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;
+}
+.header .left{display:flex;align-items:center;gap:12px}
+.back-btn{
+  padding:8px 14px;border-radius:10px;background:linear-gradient(90deg,var(--accent1),var(--accent2));
+  color:#06121a;font-weight:700;text-decoration:none;box-shadow:0 8px 24px rgba(123,226,255,0.12);
+}
+.page-title{font-weight:900;font-size:20px}
+.subtitle{opacity:0.8;font-size:13px;color:rgba(232,246,255,0.9)}
+
+/* search / filters */
+.controls{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.search{
+  flex:1;min-width:220px;display:flex;gap:8px;align-items:center;background:var(--card-bg);padding:8px;border-radius:12px;border:1px solid rgba(255,255,255,0.06)
+}
+.search input{flex:1;background:transparent;border:0;outline:none;color:#e8f6ff;padding:6px;font-size:14px}
+.filter{display:flex;gap:8px;flex-wrap:wrap}
+.select, .btn-filter {
+  background:var(--glass);border:1px solid rgba(255,255,255,0.06);padding:8px 12px;border-radius:10px;color:#e8f6ff;font-weight:600;cursor:pointer;
+}
+
+/* grid */
+.grid{
+  display:grid;
+  grid-template-columns: repeat(auto-fit,minmax(240px,1fr));
+  gap:18px;
+}
+
+/* alumni card */
+.card{
+  background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+  border-radius:14px;padding:14px;border:1px solid rgba(255,255,255,0.06);
+  box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+  display:flex;flex-direction:column;gap:10px;
+}
+.card-head{display:flex;gap:12px;align-items:center}
+.avatar{width:56px;height:56px;border-radius:12px;overflow:hidden;flex:0 0 56px;border:1px solid rgba(255,255,255,0.06);display:grid;place-items:center;background:linear-gradient(135deg,var(--accent1),var(--accent2))}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.name{font-weight:800;color:#fff}
+.meta{font-size:13px;opacity:0.85;color:#dbecff}
+.skills{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.skill-chip{background:rgba(255,255,255,0.04);padding:6px 8px;border-radius:8px;font-size:12px;color:#eaf6ff;border:1px solid rgba(255,255,255,0.03)}
+
+/* actions */
+.actions{margin-top:auto;display:flex;gap:8px}
+.btn {padding:8px 12px;border-radius:10px;border:0;cursor:pointer;font-weight:800}
+.view-btn{background:linear-gradient(90deg,var(--accent1),var(--accent2));color:#06121a}
+.msg-btn{background:rgba(255,255,255,0.05);color:#e8f6ff;border:1px solid rgba(255,255,255,0.06)}
+
+/* modal */
+.modal-back {
+    position: fixed;
+    inset: 0;
+
+    background: rgba(0,0,0,0.65);  
+    backdrop-filter: blur(6px);
+
+    display: none;
+    align-items: center;
+    justify-content: center;
+
+    z-index: 9999;
+    padding: 20px;
+}
+.modal {
+    width: 100%;
+    max-width: 840px;
+
+    /* FIXED BACKGROUND FOR READABILITY */
+    background: rgba(10, 15, 30, 0.85);
+    backdrop-filter: blur(25px);
+    -webkit-backdrop-filter: blur(25px);
+
+    border-radius: 18px;
+    padding: 24px;
+
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: 0 30px 80px rgba(0,0,0,0.75);
+
+    position: relative;
+}
+.modal-close{position:absolute;right:14px;top:14px;background:transparent;border:0;color:#fff;font-size:20px;cursor:pointer}
+
+/* modal layout */
+.modal-grid{display:grid;grid-template-columns:220px 1fr;gap:18px;align-items:start}
+.modal-avatar{width:200px;height:200px;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,0.06);background:linear-gradient(135deg,var(--accent1),var(--accent2));display:grid;place-items:center}
+.modal-avatar img{width:100%;height:100%;object-fit:cover}
+
+/* details */
+.detail h2{margin-bottom:6px}
+.info-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
+.info-chip{background:rgba(255,255,255,0.03);padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);font-size:13px}
+
+/* timeline */
+.timeline{margin-top:12px;padding-left:8px;border-left:2px dashed rgba(255,255,255,0.06)}
+.timeline-item{margin-bottom:10px;padding-left:12px}
+.timeline-item strong{display:block;font-weight:800}
+
+/* contact */
+.contact{margin-top:12px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.contact a{color:var(--accent1);font-weight:700;text-decoration:none;background:rgba(123,226,255,0.06);padding:8px 10px;border-radius:10px;border:1px solid rgba(123,226,255,0.06)}
+
+/* no results */
+.empty{padding:28px;text-align:center;color:rgba(255,255,255,0.6)}
+
+/* responsive */
+@media(max-width:820px){
+  .modal-grid{grid-template-columns:1fr}
+  .modal-avatar{width:100%;height:240px}
+}
+</style>
+</head>
+<body>
+
+<!-- star canvas (reuse if needed) -->
+<canvas id="stars" style="position:fixed;inset:0;z-index:0"></canvas>
+
+<div class="wrap" style="position:relative;z-index:2">
+
+  <div class="header">
+    <div class="left">
+      <a class="back-btn" href="Dash.html">← Back</a>
+      <div>
+        <div class="page-title">Alumni Connect</div>
+        <div class="subtitle">Explore alumni, their journey and contact them for guidance.</div>
+      </div>
+    </div>
+    <div class="right">
+      <div class="subtitle">Total alumni: <span id="totalCount">0</span></div>
+    </div>
+  </div>
+
+  <!-- controls -->
+  <div class="controls">
+    <div class="search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" style="opacity:0.9"><path d="M21 21l-4.35-4.35" stroke="#e8f6ff" stroke-width="1.4" stroke-linecap="round"/></svg>
+      <input id="searchInput" placeholder="Search by name, skill, company..." />
+      <button class="select" id="clearBtn" title="Clear">Clear</button>
+    </div>
+
+    <div class="filter">
+      <select id="branchFilter" class="select">
+        <option value="">All Branches</option>
+        <option value="CSE">CSE</option>
+        <option value="ECE">ECE</option>
+        <option value="MECH">MECH</option>
+      </select>
+
+      <select id="yearFilter" class="select">
+        <option value="">All Batches</option>
+        <option value="2018">2018</option>
+        <option value="2019">2019</option>
+        <option value="2020">2020</option>
+      </select>
+
+      <button id="resetFilters" class="btn-filter">Reset</button>
+    </div>
+  </div>
+
+  <!-- alumni grid -->
+  <div id="grid" class="grid" aria-live="polite"></div>
+
+  <div id="empty" class="empty" style="display:none">No alumni found. Try different filters.</div>
+
+</div>
+
+<!-- modal -->
+<div id="modalBack" class="modal-back" role="dialog" aria-modal="true" aria-hidden="true">
+  <div class="modal" role="document">
+    <button class="modal-close" id="modalClose">✕</button>
+    <div class="modal-grid">
+      <div class="modal-avatar" id="modalAvatar"><img src="" alt="avatar"></div>
+      <div class="detail">
+        <h2 id="mName">Name Here</h2>
+        <div class="info-row">
+          <div class="info-chip" id="mBatch">Batch: 2020 - CSE</div>
+          <div class="info-chip" id="mRole">Role: Software Engineer at X</div>
+          <div class="info-chip" id="mLocation">Location: Bangalore</div>
+        </div>
+
+        <div style="margin-top:10px">
+          <strong>Skills</strong>
+          <div id="mSkills" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"></div>
+        </div>
+
+        <div class="timeline" id="mTimeline">
+          <!-- timeline items -->
+        </div>
+
+        <div class="contact" id="mContact">
+          <!-- contact links -->
+        </div>
+
+        <div style="margin-top:12px" id="mSummary"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// sample alumni data (replace with real data or JSON)
+const alumni = [
+  {
+    id:1,
+    name:"Manikantha K",
+    avatar:"https://i.pravatar.cc/300?img=12",
+    branch:"CSE",
+    batch:"2022",
+    role:"Software Engineer at Infosys",
+    location:"Bengaluru, India",
+    phone:"+91-98760-12345",
+    email:"manikantha.k@example.com",
+    linkedin:"https://linkedin.com/in/manikantha",
+    skills:["Java","DSA","SQL","Web Development"],
+    summary:"Completed BE in CSE at SSIT. Passionate about backend development. Cleared campus interviews and joined Infosys.",
+    timeline:[
+      {year:"2019", text:"Joined SSIT – learned C programming & basics of computers."},
+      {year:"2020", text:"Improved DSA, participated in coding competitions."},
+      {year:"2021", text:"Internship at TechSoft – backend APIs."},
+      {year:"2022", text:"Placed in Infosys as Software Engineer."}
+    ]
+  },
+
+  {
+    id:2,
+    name:"Kishan Kulkarni",
+    avatar:"https://i.pravatar.cc/300?img=23",
+    branch:"ECE",
+    batch:"2021",
+    role:"Embedded Systems Engineer at Tata Elxsi",
+    location:"Mysuru, India",
+    phone:"+91-99880-22334",
+    email:"kishan.kulkarni@example.com",
+    linkedin:"https://linkedin.com/in/kishankulkarni",
+    skills:["Embedded C","IoT","RTOS","Microcontrollers"],
+    summary:"Graduated from SSIT ECE. Specialized in embedded systems and IoT projects. Now working at Tata Elxsi.",
+    timeline:[
+      {year:"2018", text:"Joined SSIT – focused on electronics fundamentals."},
+      {year:"2019", text:"Worked on robotics mini project."},
+      {year:"2020", text:"Internship in IoT lab – sensor integration."},
+      {year:"2021", text:"Placed in Tata Elxsi as Embedded Engineer."}
+    ]
+  },
+
+  {
+    id:3,
+    name:"Sinchana P",
+    avatar:"https://i.pravatar.cc/300?img=45",
+    branch:"ISE",
+    batch:"2023",
+    role:"Data Analyst at Wipro",
+    location:"Bengaluru, India",
+    phone:"+91-94488-55667",
+    email:"sinchana.p@example.com",
+    linkedin:"https://linkedin.com/in/sinchana",
+    skills:["Python","Excel","Power BI","SQL"],
+    summary:"Completed Information Science at SSIT. Very strong in analytics and visualization. Joined Wipro as Data Analyst.",
+    timeline:[
+      {year:"2020", text:"Joined SSIT – learned Python & SQL basics."},
+      {year:"2021", text:"Worked on mini project using Power BI."},
+      {year:"2022", text:"Internship as Data Analyst trainee."},
+      {year:"2023", text:"Joined Wipro as Data Analyst."}
+    ]
+  },
+
+  {
+    id:4,
+    name:"Karthik R",
+    avatar:"https://i.pravatar.cc/300?img=50",
+    branch:"MECH",
+    batch:"2020",
+    role:"Design Engineer at Bosch",
+    location:"Bengaluru, India",
+    phone:"+91-91234-77889",
+    email:"karthik.r@example.com",
+    linkedin:"https://linkedin.com/in/karthikr",
+    skills:["AutoCAD","SolidWorks","FEA","MATLAB"],
+    summary:"Mechanical branch student from SSIT. Excellent in CAD design and analysis. Joined Bosch as Design Engineer.",
+    timeline:[
+      {year:"2017", text:"Joined SSIT – learned engineering drawing."},
+      {year:"2018", text:"Completed CAD modeling course."},
+      {year:"2019", text:"Internship at DesignLab."},
+      {year:"2020", text:"Joined Bosch as Design Engineer."}
+    ]
+  },
+
+  {
+    id:5,
+    name:"Pooja S",
+    avatar:"https://i.pravatar.cc/300?img=36",
+    branch:"CSE",
+    batch:"2022",
+    role:"Frontend Developer at Accenture",
+    location:"Bengaluru, India",
+    phone:"+91-78789-33445",
+    email:"pooja.s@example.com",
+    linkedin:"https://linkedin.com/in/pooja",
+    skills:["HTML","CSS","JavaScript","React"],
+    summary:"SSIT CSE graduate with strong UI/UX design interest. Now works at Accenture as Frontend Developer.",
+    timeline:[
+      {year:"2019", text:"Joined SSIT – learned basics of programming."},
+      {year:"2020", text:"Completed many UI clone projects."},
+      {year:"2021", text:"Internship at WebTech Studio."},
+      {year:"2022", text:"Joined Accenture as Frontend Developer."}
+    ]
+  },
+
+  {
+    id:6,
+    name:"Rakesh Gowda",
+    avatar:"https://i.pravatar.cc/300?img=14",
+    branch:"Civil",
+    batch:"2021",
+    role:"Site Engineer at L&T Constructions",
+    location:"Tumakuru, India",
+    phone:"+91-88990-22431",
+    email:"rakesh.gowda@example.com",
+    linkedin:"https://linkedin.com/in/rakeshgowda",
+    skills:["AutoCAD","STAAD.Pro","Surveying","Project Management"],
+    summary:"Civil Engineering graduate from SSIT. Strong in structural design and site supervision.",
+    timeline:[
+      {year:"2018", text:"Joined SSIT Civil Engineering."},
+      {year:"2019", text:"Survey camp and practical field work."},
+      {year:"2020", text:"Internship at L&T."},
+      {year:"2021", text:"Joined L&T as Site Engineer."}
+    ]
+  },
+
+  {
+    id:7,
+    name:"Harshitha N",
+    avatar:"https://i.pravatar.cc/300?img=47",
+    branch:"ECE",
+    batch:"2020",
+    role:"VLSI Engineer at Qualcomm",
+    location:"Hyderabad, India",
+    phone:"+91-77665-55342",
+    email:"harshitha.n@example.com",
+    linkedin:"https://linkedin.com/in/harshithan",
+    skills:["VLSI","Verilog","Digital Electronics","Semiconductors"],
+    summary:"SSIT ECE topper. Interested in chip design and FPGA-based projects. Placed in Qualcomm.",
+    timeline:[
+      {year:"2017", text:"Joined SSIT – strong in digital circuits."},
+      {year:"2018", text:"Mini project using FPGA."},
+      {year:"2019", text:"Completed VLSI internship."},
+      {year:"2020", text:"Got placed in Qualcomm."}
+    ]
+  },
+
+  {
+    id:8,
+    name:"Shreyas H",
+    avatar:"https://i.pravatar.cc/300?img=10",
+    branch:"ISE",
+    batch:"2022",
+    role:"Cloud Engineer at TCS",
+    location:"Bengaluru, India",
+    phone:"+91-88776-55321",
+    email:"shreyas.h@example.com",
+    linkedin:"https://linkedin.com/in/shreyash",
+    skills:["AWS","Linux","DevOps","Networking"],
+    summary:"Information Science graduate from SSIT. Specialized in Cloud & DevOps.",
+    timeline:[
+      {year:"2019", text:"Joined SSIT – learned C & Python."},
+      {year:"2020", text:"Started learning AWS."},
+      {year:"2021", text:"Completed cloud internship."},
+      {year:"2022", text:"Joined TCS as Cloud Engineer."}
+    ]
+  },
+
+  {
+    id:9,
+    name:"Varun S",
+    avatar:"https://i.pravatar.cc/300?img=20",
+    branch:"CSE",
+    batch:"2021",
+    role:"Full Stack Developer at Zoho",
+    location:"Chennai, India",
+    phone:"+91-97979-44556",
+    email:"varun.s@example.com",
+    linkedin:"https://linkedin.com/in/varuns",
+    skills:["NodeJS","MongoDB","React","API Development"],
+    summary:"Coder from SSIT. Loves full-stack web development.",
+    timeline:[
+      {year:"2018", text:"Joined SSIT – learned web basics."},
+      {year:"2019", text:"Built MERN stack mini project."},
+      {year:"2020", text:"Internship at WebDev Corp."},
+      {year:"2021", text:"Joined Zoho as Full-Stack Dev."}
+    ]
+  },
+
+  {
+    id:10,
+    name:"Sindhu R",
+    avatar:"https://i.pravatar.cc/300?img=38",
+    branch:"EEE",
+    batch:"2020",
+    role:"Automation Engineer at Siemens",
+    location:"Bengaluru, India",
+    phone:"+91-70089-11223",
+    email:"sindhu.r@example.com",
+    linkedin:"https://linkedin.com/in/sindhur",
+    skills:["PLC","SCADA","MATLAB","Automation Systems"],
+    summary:"EEE graduate from SSIT. Specialized in industrial automation and PLC programming.",
+    timeline:[
+      {year:"2017", text:"Joined SSIT – strong in electrical fundamentals."},
+      {year:"2018", text:"PLC & SCADA training."},
+      {year:"2019", text:"Internship at Siemens Automation lab."},
+      {year:"2020", text:"Placed in Siemens."}
+    ]
+  }
+];
+
+// render count
+document.getElementById('totalCount').textContent = alumni.length;
+
+// DOM refs
+const grid = document.getElementById('grid');
+const empty = document.getElementById('empty');
+const searchInput = document.getElementById('searchInput');
+const branchFilter = document.getElementById('branchFilter');
+const yearFilter = document.getElementById('yearFilter');
+const clearBtn = document.getElementById('clearBtn');
+const resetFilters = document.getElementById('resetFilters');
+
+function createCard(a){
+  const div = document.createElement('div'); div.className='card';
+  div.innerHTML = `
+    <div class="card-head">
+      <div class="avatar"><img src="${a.avatar}" alt="${a.name}"></div>
+      <div>
+        <div class="name">${a.name}</div>
+        <div class="meta">${a.branch} • Batch ${a.batch} • ${a.location}</div>
+      </div>
+    </div>
+    <div style="margin-top:6px">${a.role}</div>
+    <div class="skills">${a.skills.slice(0,4).map(s=>`<div class="skill-chip">${s}</div>`).join('')}</div>
+    <div class="actions">
+      <button class="btn view-btn" data-id="${a.id}">View Profile</button>
+      <button class="btn msg-btn" onclick="alert('Contact: ${a.phone}\\nEmail: ${a.email}')">Contact</button>
+    </div>
+  `;
+  return div;
+}
+
+function renderList(list){
+  grid.innerHTML='';
+  if(!list.length){ empty.style.display='block'; return; } else empty.style.display='none';
+  list.forEach(a=> grid.appendChild(createCard(a)));
+  // attach view handlers
+  document.querySelectorAll('.view-btn').forEach(b=>{
+    b.addEventListener('click', e=>{
+      const id = Number(e.currentTarget.dataset.id);
+      openProfile(id);
+    });
+  });
+}
+
+// open modal
+const modalBack = document.getElementById('modalBack');
+const modalClose = document.getElementById('modalClose');
+function openProfile(id){
+  const data = alumni.find(x=>x.id===id);
+  if(!data) return;
+  document.getElementById('modalAvatar').querySelector('img').src = data.avatar;
+  document.getElementById('mName').textContent = data.name;
+  document.getElementById('mBatch').textContent = `Batch: ${data.batch} • ${data.branch}`;
+  document.getElementById('mRole').textContent = `Role: ${data.role}`;
+  document.getElementById('mLocation').textContent = `Location: ${data.location}`;
+  // skills
+  const skillsDiv = document.getElementById('mSkills'); skillsDiv.innerHTML='';
+  data.skills.forEach(s=>{
+    const sp = document.createElement('div'); sp.className='skill-chip'; sp.textContent=s; skillsDiv.appendChild(sp);
+  });
+  // timeline
+  const tl = document.getElementById('mTimeline'); tl.innerHTML='';
+  data.timeline.forEach(it=>{
+    const el = document.createElement('div'); el.className='timeline-item';
+    el.innerHTML = `<strong>${it.year}</strong><div>${it.text}</div>`;
+    tl.appendChild(el);
+  });
+  // contact
+  const cont = document.getElementById('mContact'); cont.innerHTML='';
+  const phone = document.createElement('a'); phone.href=`tel:${data.phone}`; phone.textContent = `Call • ${data.phone}`; cont.appendChild(phone);
+  const mail = document.createElement('a'); mail.href=`mailto:${data.email}`; mail.style.marginLeft='8px'; mail.textContent = 'Email'; cont.appendChild(mail);
+  const li = document.createElement('a'); li.href=data.linkedin; li.target='_blank'; li.style.marginLeft='8px'; li.textContent='LinkedIn'; cont.appendChild(li);
+  // summary
+  document.getElementById('mSummary').textContent = data.summary;
+
+  modalBack.style.display = 'flex';
+  modalBack.setAttribute('aria-hidden','false');
+}
+
+// close
+modalClose.addEventListener('click', closeModal);
+modalBack.addEventListener('click', (e)=>{ if(e.target===modalBack) closeModal(); });
+function closeModal(){
+  modalBack.style.display='none';
+  modalBack.setAttribute('aria-hidden','true');
+}
+
+// search & filters
+function matches(a, q){
+  q = q.toLowerCase();
+  if(!q) return true;
+  return a.name.toLowerCase().includes(q) || a.skills.join(' ').toLowerCase().includes(q) || a.role.toLowerCase().includes(q) || a.location.toLowerCase().includes(q);
+}
+
+function applyFilters(){
+  const q = searchInput.value.trim();
+  const br = branchFilter.value;
+  const yr = yearFilter.value;
+  let list = alumni.filter(a=>matches(a,q));
+  if(br) list = list.filter(x=>x.branch === br);
+  if(yr) list = list.filter(x=>x.batch === yr);
+  renderList(list);
+}
+
+searchInput.addEventListener('input', ()=>applyFilters());
+branchFilter.addEventListener('change', ()=>applyFilters());
+yearFilter.addEventListener('change', ()=>applyFilters());
+clearBtn.addEventListener('click', ()=>{ searchInput.value=''; applyFilters(); });
+resetFilters.addEventListener('click', ()=>{ branchFilter.value=''; yearFilter.value=''; applyFilters(); });
+
+// initial render
+renderList(alumni);
+
+// simple starfield (lighter)
+const cvs = document.getElementById("stars");
+const ctx = cvs.getContext("2d");
+function resize(){ cvs.width = innerWidth; cvs.height = innerHeight; }
+resize(); addEventListener('resize', resize);
+function loop(){
+  ctx.clearRect(0,0,cvs.width,cvs.height);
+  for(let i=0;i<180;i++){
+    ctx.fillStyle = "rgba(255,255,255,"+ (Math.random()*0.7) +")";
+    ctx.fillRect(Math.random()*cvs.width, Math.random()*cvs.height, 1, 1);
+  }
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+
+</body>
+</html>

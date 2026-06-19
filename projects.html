@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Life Navigator — Project Ideas</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg1:#030315; --bg2:#071028;
+    --accentA:#7be2ff; --accentB:#ff80d0; --accentC:#9b7bff;
+    --glass: rgba(255,255,255,0.04);
+    --muted: rgba(232,246,255,0.75);
+    --card-radius:16px;
+    --glass-2: rgba(255,255,255,0.02);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;color:#e8f6ff;background:linear-gradient(180deg,var(--bg1),var(--bg2));-webkit-font-smoothing:antialiased}
+  /* STARFIELD canvas behind everything */
+  #stars { position: fixed; inset: 0; width:100%; height:100%; z-index:0; display:block; }
+  /* subtle orbit planets */
+  .orbits { position: fixed; right: 6vw; top: 8vh; width:320px; height:320px; pointer-events:none; z-index:1; mix-blend-mode:screen; opacity:0.9; transform:translateZ(0); }
+  .orbit { position:absolute; inset:0; border-radius:50%; animation:rotate 28s linear infinite; }
+  .orbit .planet { position:absolute; width:48px; height:48px; border-radius:50%; box-shadow:0 10px 30px rgba(0,0,0,0.6), inset 0 -6px 14px rgba(0,0,0,0.25); }
+  .orbit.o2{ animation-duration:40s; transform-origin:center; filter:blur(.6px); opacity:0.95 }
+  .orbit.o1 .planet{ left:8%; top:50%; background:linear-gradient(90deg,#ffd36e,#ff914f); }
+  .orbit.o2 .planet{ left:60%; top:12%; background:linear-gradient(90deg,#9be2ff,#b3a6ff); width:62px; height:62px; }
+  .orbit.o3 .planet{ left:40%; top:78%; background:linear-gradient(90deg,#b4ffd9,#9be7ff); width:40px; height:40px; }
+  @keyframes rotate{ from{ transform:rotate(0deg) } to{ transform:rotate(360deg) } }
+
+  /* main layout */
+  .wrap{ position:relative; z-index:2; max-width:1300px; margin:28px auto; padding:20px; display:flex; gap:18px; align-items:flex-start; }
+  @media (max-width:1100px){ .wrap{ padding:16px; flex-direction:column } }
+
+  .left {
+    flex:1; min-width:0;
+  }
+
+  header.appbar {
+    display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border:1px solid rgba(255,255,255,0.04); padding:14px; border-radius:14px; backdrop-filter:blur(8px);
+    box-shadow:0 20px 50px rgba(0,0,0,0.55);
+  }
+  .brand{font-weight:900;font-size:18px}
+  .brand .accent{ background:linear-gradient(90deg,var(--accentA),var(--accentC)); -webkit-background-clip:text; color:transparent }
+
+  .controls { display:flex; gap:10px; align-items:center; }
+  .btn {
+    padding:10px 14px; border-radius:12px; border:none; cursor:pointer; font-weight:800;
+    background:linear-gradient(90deg,var(--accentB),var(--accentC)); color:#06121a; box-shadow:0 10px 30px rgba(155,123,255,0.12);
+  }
+  .btn.ghost{ background:transparent; color:var(--muted); border:1px solid rgba(255,255,255,0.06) }
+
+  /* search & toolbar */
+  .panel { background: linear-gradient(180deg, rgba(255,255,255,0.02), var(--glass-2)); padding:14px; border-radius:14px; border:1px solid rgba(255,255,255,0.04); backdrop-filter:blur(6px); box-shadow:0 16px 40px rgba(0,0,0,0.55); }
+  .searchRow{ display:flex; gap:10px; align-items:center; margin-bottom:14px; }
+  input[type="search"]{ flex:1; padding:12px 14px; border-radius:12px; border:1px solid rgba(255,255,255,0.06); background:rgba(255,255,255,0.02); color:inherit; outline:none; font-size:14px }
+
+  .toolbar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+
+  /* chips */
+  .chips { display:flex; gap:8px; flex-wrap:wrap }
+  .chip {
+    padding:8px 12px; border-radius:999px; font-weight:800; font-size:13px; cursor:pointer;
+    border:1px solid rgba(255,255,255,0.04); background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005));
+    transition: transform .12s, box-shadow .12s, opacity .12s;
+  }
+  .chip:hover{ transform:translateY(-4px); box-shadow:0 18px 40px rgba(0,0,0,0.36) }
+  .chip.active{ box-shadow:0 18px 50px rgba(123,92,255,0.12); transform:translateY(-6px) }
+
+  /* filter color variants */
+  .chip[data-branch="software"].active{ background:linear-gradient(90deg,#9be7ff,#b3a6ff); color:#06121a; border:none }
+  .chip[data-branch="electrical"].active{ background:linear-gradient(90deg,#ffd36e,#ff914f); color:#06121a; border:none }
+  .chip[data-branch="mechanical"].active{ background:linear-gradient(90deg,#9df5b8,#77d9ff); color:#06121a; border:none }
+  .chip[data-branch="civil"].active{ background:linear-gradient(90deg,#ffd9b4,#ffd36e); color:#06121a; border:none }
+  .chip[data-branch="chemical"].active{ background:linear-gradient(90deg,#ffc0ff,#b58cff); color:#06121a; border:none }
+  .chip[data-branch="bio"].active{ background:linear-gradient(90deg,#b4ffd9,#9be7ff); color:#06121a; border:none }
+
+  /* grid */
+  .grid { display:grid; grid-template-columns: repeat(3, 1fr); gap:18px; }
+  @media (max-width:1100px){ .grid { grid-template-columns: repeat(2,1fr) } }
+  @media (max-width:700px){ .grid { grid-template-columns: 1fr } }
+
+  /* card */
+  .card {
+    perspective:1000px;
+    transform-style:preserve-3d;
+  }
+  .card-inner {
+    border-radius:12px; overflow:hidden; background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border:1px solid rgba(255,255,255,0.04); padding:14px; display:flex; flex-direction:column; gap:10px;
+    transition: transform .32s cubic-bezier(.2,.9,.3,1), box-shadow .32s, filter .32s;
+    box-shadow: 0 12px 36px rgba(0,0,0,0.55);
+  }
+  .card-inner:hover{ transform: translateY(-10px) rotateX(4deg) rotateY(2deg) scale(1.02); box-shadow:0 30px 90px rgba(123,92,255,0.12) }
+  .card h3 { margin:0; font-size:16px; }
+  .meta { font-size:13px; opacity:0.8 }
+  .tags { display:flex; gap:8px; flex-wrap:wrap }
+  .tag { font-size:12px; padding:6px 8px; border-radius:8px; background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.03) }
+
+  .card-row { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .actions { display:flex; gap:8px; align-items:center }
+  .small { font-size:13px; opacity:0.85 }
+
+  /* favorite badge */
+  .fav-badge { padding:6px 8px; border-radius:10px; background:linear-gradient(90deg,#ffd36e,#ff914f); color:#06121a; font-weight:800; cursor:pointer; border:none }
+
+  /* modal */
+  .modal-backdrop { position:fixed; inset:0; display:none; align-items:center; justify-content:center; z-index:9999; background:linear-gradient(0deg, rgba(3,3,5,0.7), rgba(3,3,5,0.6)); }
+  .modal { width:min(980px,96%); max-height:86vh; overflow:auto; border-radius:14px; padding:18px; background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border:1px solid rgba(255,255,255,0.04); box-shadow:0 30px 80px rgba(0,0,0,0.75) }
+  .modal .hero { display:flex; gap:14px; align-items:flex-start }
+  .modal .thumb { width:220px; height:140px; border-radius:10px; background:linear-gradient(90deg,#9be7ff,#b3a6ff); flex-shrink:0; display:flex; align-items:center; justify-content:center; font-weight:900; color:#06121a }
+  .modal h2 { margin:0 }
+  .modal .meta { margin-top:6px; opacity:0.8 }
+
+  .modal .stack { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px }
+  .modal .step { margin-bottom:8px }
+
+  .grid-footer { display:flex; justify-content:space-between; align-items:center; margin-top:16px; gap:10px; flex-wrap:wrap; }
+
+  /* right column */
+  .right { width:340px; min-width:280px; }
+  @media (max-width:1100px){ .right { width:100%; min-width:0 } }
+
+  .sidebar-panel { display:flex; flex-direction:column; gap:12px; padding:12px; border-radius:12px; background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border:1px solid rgba(255,255,255,0.04); box-shadow:0 20px 60px rgba(0,0,0,0.6) }
+
+  .fav-list { display:flex; flex-direction:column; gap:8px; max-height:260px; overflow:auto }
+  .fav-item { display:flex; align-items:center; gap:8px; padding:8px; border-radius:8px; background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.03) }
+
+  /* create idea button */
+  .create-btn { display:flex; gap:10px; align-items:center; padding:10px; border-radius:12px; cursor:pointer; border:1px dashed rgba(255,255,255,0.06); background:transparent; justify-content:center }
+
+  /* pagination */
+  .pagination { display:flex; gap:6px; align-items:center }
+  .pag-btn { padding:8px 10px; border-radius:8px; background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.04); cursor:pointer }
+
+  /* small */
+  .hint { font-size:13px; opacity:0.8 }
+
+</style>
+</head>
+<body>
+
+<canvas id="stars"></canvas>
+
+<!-- rotating planets -->
+<div class="orbits" aria-hidden="true">
+  <div class="orbit o1"><div class="planet"></div></div>
+  <div class="orbit o2"><div class="planet"></div></div>
+  <div class="orbit o3"><div class="planet"></div></div>
+</div>
+
+<div style="max-width:1300px;margin:22px auto;padding:10px;">
+  <header class="appbar">
+    <div style="display:flex;gap:12px;align-items:center">
+      <a class="btn ghost" href="Dash.html">← Back</a>
+      <div>
+        <div class="brand">Life <span class="accent">Navigator</span> · Project Ideas</div>
+        <div class="hint">Curated & customizable projects — save favorites, create, export, and share.</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn" id="createIdeaBtn">+ New Idea</button>
+      <button class="btn ghost" id="importBtn">Import</button>
+      <button class="btn" id="exportFavs">Export Favorites</button>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="left">
+      <div class="panel">
+        <div class="searchRow">
+          <input id="search" type="search" placeholder="Search by title, tech, or tag (e.g., 'IoT', 'web', 'data')" />
+          <div style="display:flex;gap:8px;align-items:center">
+            <select id="sortBy" style="padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.06);background:rgba(255,255,255,0.02);color:inherit">
+              <option value="relevance">Sort: Relevance</option>
+              <option value="new">Sort: Newest</option>
+              <option value="difficulty">Sort: Difficulty</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="toolbar" style="margin-bottom:12px;">
+          <div class="chips" id="branchFilters" aria-label="Branch filters">
+            <div class="chip active" data-branch="all">All</div>
+            <div class="chip" data-branch="software">💻 Software</div>
+            <div class="chip" data-branch="electrical">🔌 Electrical</div>
+            <div class="chip" data-branch="mechanical">⚙️ Mechanical</div>
+            <div class="chip" data-branch="civil">🏗️ Civil</div>
+            <div class="chip" data-branch="chemical">⚗️ Chemical</div>
+            <div class="chip" data-branch="bio">🧬 Bio</div>
+          </div>
+
+          <div style="flex:1"></div>
+
+          <div class="chips" id="typeFilters">
+            <div class="chip active" data-type="all">All types</div>
+            <div class="chip" data-type="mini">Mini</div>
+            <div class="chip" data-type="major">Major</div>
+            <div class="chip" data-type="innovative">Innovative</div>
+          </div>
+        </div>
+
+        <div id="results">
+          <div class="grid" id="ideasGrid" role="list"></div>
+        </div>
+
+        <div class="grid-footer">
+          <div class="hint" id="resultsCount"></div>
+          <div class="pagination" id="pagination"></div>
+        </div>
+      </div>
+    </div>
+
+    <aside class="right">
+      <div class="sidebar-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong>Favorites</strong>
+          <button class="btn ghost" id="clearFavs">Clear</button>
+        </div>
+        <div class="fav-list" id="favList"></div>
+        <div style="display:flex;gap:8px">
+          <button class="btn" id="exportFavBtn">Export</button>
+          <button class="btn ghost" id="copyFavsBtn">Copy JSON</button>
+        </div>
+      </div>
+
+      <div class="sidebar-panel" style="display:flex;flex-direction:column;gap:8px;align-items:stretch">
+        <strong>Quick Tips</strong>
+        <div class="small">• Click a card to open full details. • Save ideas to favorites for quick access. • Press <code>/</code> to focus search.</div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button class="btn ghost" id="resetView">Reset Filters</button>
+          <button class="btn" id="showAll">Show All</button>
+        </div>
+      </div>
+
+    </aside>
+  </div>
+
+  <footer style="text-align:center;margin-top:18px;opacity:0.8">© <span id="yr"></span> · Powered by <strong>NeuroChamp</strong></footer>
+</div>
+
+<!-- idea modal -->
+<div class="modal-backdrop" id="modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <button id="closeModal" style="float:right;background:transparent;border:none;font-size:18px;cursor:pointer">✕</button>
+    <div class="hero">
+      <div class="thumb" id="modalThumb">IMG</div>
+      <div style="flex:1">
+        <h2 id="modalTitle"></h2>
+        <div class="meta small" id="modalMeta"></div>
+        <p id="modalDesc"></p>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <div id="modalStack" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:12px">
+      <strong>Steps / Timeline</strong>
+      <div id="modalSteps" style="margin-top:6px"></div>
+    </div>
+
+    <div style="margin-top:12px;display:flex;justify-content:flex-end;gap:8px">
+      <button class="btn ghost" id="modalDup">Duplicate</button>
+      <button class="btn ghost" id="modalShare">Copy JSON</button>
+      <button class="btn" id="modalFavBtn">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- create idea modal -->
+<div class="modal-backdrop" id="createModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="createTitle">
+    <button id="closeCreate" style="float:right;background:transparent;border:none;font-size:18px;cursor:pointer">✕</button>
+    <h2 id="createTitle">Create New Project Idea</h2>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px">
+      <input id="ciTitle" placeholder="Title" style="padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:rgba(255,255,255,0.02)"/>
+      <select id="ciBranch" style="padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:rgba(255,255,255,0.02)">
+        <option value="software">Software</option><option value="electrical">Electrical</option><option value="mechanical">Mechanical</option><option value="civil">Civil</option><option value="chemical">Chemical</option><option value="bio">Biomedical</option>
+      </select>
+      <select id="ciType" style="padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:rgba(255,255,255,0.02)">
+        <option value="mini">Mini</option><option value="major">Major</option><option value="innovative">Innovative</option>
+      </select>
+      <select id="ciDiff" style="padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:rgba(255,255,255,0.02)">
+        <option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option>
+      </select>
+      <input id="ciStack" placeholder="Stack (comma separated)" style="grid-column:span 2;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:rgba(255,255,255,0.02)"/>
+      <textarea id="ciDesc" placeholder="Short description" style="grid-column:span 2;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:rgba(255,255,255,0.02)"></textarea>
+      <textarea id="ciSteps" placeholder="Steps (one per line)" style="grid-column:span 2;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:rgba(255,255,255,0.02)"></textarea>
+    </div>
+
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+      <button class="btn ghost" id="cancelCreate">Cancel</button>
+      <button class="btn" id="saveCreate">Create Idea</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===== starfield ===== */
+const cvs = document.getElementById('stars'), ctx = cvs.getContext('2d');
+let W = cvs.width = innerWidth, H = cvs.height = innerHeight;
+addEventListener('resize', ()=>{ W = cvs.width = innerWidth; H = cvs.height = innerHeight; seedStars(); });
+let stars = [];
+function rand(min,max){ return Math.random()*(max-min)+min; }
+function seedStars(){ stars=[]; const cnt = Math.floor((W*H)/9000); for(let i=0;i<cnt;i++) stars.push({x:rand(0,W), y:rand(0,H), r:rand(0.2,1.8), a:rand(0.03,0.95), vx:rand(-0.02,0.02), tw:Math.random()>0.92}); }
+seedStars();
+function draw(){ ctx.clearRect(0,0,W,H); const g = ctx.createLinearGradient(0,0,W,H); g.addColorStop(0,'rgba(2,3,10,0.18)'); g.addColorStop(1,'rgba(5,8,18,0.45)'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H); stars.forEach(s=>{ s.x+=s.vx; if(s.x<0) s.x=W; if(s.x>W) s.x=0; if(s.tw) s.a = 0.4 + 0.6*(0.5 + 0.5*Math.sin(Date.now()/350 + s.x)); ctx.globalAlpha = Math.max(0.02, Math.min(1, s.a)); ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,Math.PI*2); ctx.fillStyle='white'; ctx.fill(); if(s.r>1.15){ ctx.globalAlpha = 0.06; ctx.beginPath(); ctx.arc(s.x,s.y,s.r*4.8,0,Math.PI*2); ctx.fill(); } }); ctx.globalAlpha = 1; requestAnimationFrame(draw); }
+draw();
+
+/* ===== data: sample ideas (seed) ===== */
+const SAMPLE = [
+  { id:'s-web-01', title:'Portfolio + Blog (Full-stack)', branch:'software', type:'mini', difficulty:'easy',
+    description:'Personal site showing projects, blog and contact. Good first full-stack project.',
+    stack:['HTML','CSS','JavaScript','React','Node.js'], steps:['Design wireframe','Build pages','Add blog CMS','Implement backend','Deploy'], created: Date.now() - 1000*60*60*24*60 },
+  { id:'s-web-02', title:'E-commerce MVP', branch:'software', type:'major', difficulty:'medium',
+    description:'Basic e-commerce with cart, checkout (mock), and admin panel.',
+    stack:['React','Node.js','Express','MongoDB'], steps:['Define schema','Frontend catalog','Cart logic','Backend APIs','Deploy'], created: Date.now() - 1000*60*60*24*45 },
+  { id:'e-iot-01', title:'IoT Weather Station', branch:'electrical', type:'mini', difficulty:'easy',
+    description:'Collect temp/humidity and visualize on dashboard with alerts.',
+    stack:['ESP32','DHT sensor','MQTT','Grafana'], steps:['Assemble sensors','Send to broker','Visualize','Alerts'], created: Date.now() - 1000*60*60*24*90 },
+  { id:'m-rob-01', title:'Automated Sorting Conveyor', branch:'mechanical', type:'major', difficulty:'medium',
+    description:'Conveyor that sorts objects by color/size using sensors & actuators.',
+    stack:['Arduino','IR sensors','Motors','3D printing'], steps:['Design mechanism','Sensors','Control','Integrate'], created: Date.now() - 1000*60*60*24*120 },
+  { id:'innov-01', title:'Waste Sorting Robot (Vision)', branch:'electrical', type:'innovative', difficulty:'hard',
+    description:'Vision-based robot classifies and sorts waste into categories.',
+    stack:['Raspberry Pi','Camera','TensorFlow','Motors'], steps:['Dataset','Train model','Integrate actuators','Prototype'], created: Date.now() - 1000*60*60*24*200 },
+  { id:'b-dev-01', title:'Portable Heart-rate Monitor', branch:'bio', type:'mini', difficulty:'medium',
+    description:'Device to monitor heart rate and log readings for trend analysis.',
+    stack:['Pulse sensor','Arduino','Bluetooth','Mobile app'], steps:['Sensor prototype','Signal processing','Logging','Mobile UI'], created: Date.now() - 1000*60*60*24*30 },
+  { id:'c-env-01', title:'Rainwater Harvest Model', branch:'civil', type:'mini', difficulty:'easy',
+    description:'Design model and calculate cost/feasibility for local rainwater harvesting.',
+    stack:['CAD','Sheets','3D model'], steps:['Survey','Design','Calc storage','Build model'], created: Date.now() - 1000*60*60*24*5 },
+  { id:'ch-sim-01', title:'Mini Plant Simulation', branch:'chemical', type:'major', difficulty:'hard',
+    description:'Simulate a small chemical unit operation and analyze efficiency.',
+    stack:['Python/MATLAB','Process sim tool'], steps:['Model balances','Simulate','Analyze','Report'], created: Date.now() - 1000*60*60*24*400 },
+];
+
+/* load storage */
+let IDEAS = loadIdeas() || SAMPLE.slice();
+let favorites = loadFavs();
+let filtered = [];
+/* UI refs */
+const ideasGrid = document.getElementById('ideasGrid');
+const searchEl = document.getElementById('search');
+const branchChips = document.querySelectorAll('#branchFilters .chip');
+const typeChips = document.querySelectorAll('#typeFilters .chip');
+const sortBy = document.getElementById('sortBy');
+const resultsCount = document.getElementById('resultsCount');
+const paginationEl = document.getElementById('pagination');
+const favListEl = document.getElementById('favList');
+const yr = document.getElementById('yr'); yr.innerText = new Date().getFullYear();
+
+/* state for filters & pagination */
+let activeBranch = 'all', activeType = 'all', q = '', page = 1, perPage = 9;
+let activeSort = 'relevance';
+
+/* helpers */
+function uid(){ return 'id-' + Math.random().toString(36).slice(2,9); }
+function now(){ return Date.now(); }
+
+/* storage helpers */
+function loadIdeas(){ try{ const raw = localStorage.getItem('ln_ideas'); return raw ? JSON.parse(raw) : null;}catch(e){return null;} }
+function saveIdeas(){ try{ localStorage.setItem('ln_ideas', JSON.stringify(IDEAS)); }catch(e){console.error(e);} }
+function loadFavs(){ try{ return JSON.parse(localStorage.getItem('ln_ideas_favs')||'[]'); }catch(e){return [];} }
+function saveFavs(){ try{ localStorage.setItem('ln_ideas_favs', JSON.stringify(favorites)); }catch(e){console.error(e);} }
+
+/* render one card */
+function renderCard(idea){
+  const wrapper = document.createElement('div'); wrapper.className='card';
+  const inner = document.createElement('div'); inner.className='card-inner';
+  inner.tabIndex = 0;
+  // title
+  const h = document.createElement('h3'); h.textContent = idea.title;
+  // meta
+  const meta = document.createElement('div'); meta.className='meta small'; meta.textContent = `${capitalize(idea.branch)} · ${capitalize(idea.type)} · ${capitalize(idea.difficulty)}`;
+  // description (short)
+  const desc = document.createElement('div'); desc.className='small'; desc.textContent = idea.description.slice(0,120) + (idea.description.length>120 ? '…' : '');
+  // tags
+  const tags = document.createElement('div'); tags.className='tags';
+  (idea.stack||[]).slice(0,4).forEach(s=>{ const t=document.createElement('div'); t.className='tag'; t.textContent = s; tags.appendChild(t); });
+
+  const row = document.createElement('div'); row.className='card-row';
+  const actions = document.createElement('div'); actions.className='actions';
+  const openBtn = document.createElement('button'); openBtn.className='btn ghost'; openBtn.textContent='Open';
+  openBtn.addEventListener('click', ()=> openModal(idea.id));
+  const favBtn = document.createElement('button'); favBtn.className = 'fav-badge'; favBtn.textContent = favorites.includes(idea.id) ? '★ Saved' : '☆ Save';
+  favBtn.addEventListener('click', ()=> toggleFav(idea.id));
+  const shareBtn = document.createElement('button'); shareBtn.className='btn ghost'; shareBtn.textContent='Share';
+  shareBtn.addEventListener('click', ()=> { navigator.clipboard?.writeText(JSON.stringify(idea, null, 2)); toast('Idea JSON copied'); });
+
+  // small secondary actions
+  const dupBtn = document.createElement('button'); dupBtn.className='btn ghost'; dupBtn.textContent='Duplicate';
+  dupBtn.addEventListener('click', ()=> { duplicateIdea(idea.id); });
+
+  actions.append(openBtn, favBtn, shareBtn);
+  row.appendChild(actions);
+
+  inner.append(h, meta, desc, tags, row);
+  wrapper.appendChild(inner);
+  return wrapper;
+}
+
+/* render list with pagination */
+function renderList(){
+  // filter
+  const query = q.trim().toLowerCase();
+  filtered = IDEAS.filter(i=>{
+    if(activeBranch !== 'all' && i.branch !== activeBranch) return false;
+    if(activeType !== 'all' && i.type !== activeType) return false;
+    if(query){
+      const hay = (i.title + ' ' + i.description + ' ' + (i.stack||[]).join(' ') + ' ' + (i.tags||[]||[]).join(' ')).toLowerCase();
+      if(!hay.includes(query)) return false;
+    }
+    return true;
+  });
+
+  // sort
+  if(activeSort === 'new') filtered.sort((a,b)=> (b.created||0)-(a.created||0));
+  else if(activeSort === 'difficulty') {
+    const rank = { easy:0, medium:1, hard:2 };
+    filtered.sort((a,b)=> rank[a.difficulty||'easy'] - rank[b.difficulty||'easy']);
+  } // else relevance default
+
+  const total = filtered.length;
+  const totalPages = Math.max(1, Math.ceil(total / perPage));
+  if(page > totalPages) page = totalPages;
+
+  const start = (page-1)*perPage, end = start + perPage;
+  const pageItems = filtered.slice(start, end);
+
+  ideasGrid.innerHTML = '';
+  pageItems.forEach(it => ideasGrid.appendChild(renderCard(it)));
+
+  resultsCount.textContent = `${total} ideas — showing ${total ? (start+1+'-'+Math.min(end,total)) : '0-0'}`;
+  renderPagination(totalPages);
+  renderFavList();
+}
+
+/* pagination UI */
+function renderPagination(totalPages){
+  paginationEl.innerHTML = '';
+  if(totalPages <= 1) return;
+  const prev = document.createElement('button'); prev.className='pag-btn'; prev.textContent='‹';
+  prev.disabled = page===1; prev.addEventListener('click', ()=> { if(page>1){ page--; renderList(); } });
+  paginationEl.appendChild(prev);
+  for(let p=1;p<=totalPages;p++){
+    const b = document.createElement('button'); b.className='pag-btn'; b.textContent = p;
+    if(p===page) { b.style.background='linear-gradient(90deg,var(--accentA),var(--accentC))'; b.style.color='#06121a'; b.style.fontWeight='800'; }
+    b.addEventListener('click', ()=> { page = p; renderList(); });
+    paginationEl.appendChild(b);
+  }
+  const next = document.createElement('button'); next.className='pag-btn'; next.textContent='›';
+  next.disabled = page===totalPages; next.addEventListener('click', ()=> { if(page<totalPages){ page++; renderList(); } });
+  paginationEl.appendChild(next);
+}
+
+/* favorites sidebar */
+function renderFavList(){
+  favListEl.innerHTML = '';
+  if(!favorites.length) { favListEl.innerHTML = '<div class="small">No favorites — save ideas to view here.</div>'; return; }
+  favorites.forEach(id=>{
+    const idea = IDEAS.find(x=>x.id===id);
+    if(!idea) return;
+    const d = document.createElement('div'); d.className='fav-item';
+    d.innerHTML = `<div style="width:44px;height:36px;border-radius:8px;background:linear-gradient(90deg,#9be7ff,#b3a6ff);display:flex;align-items:center;justify-content:center;color:#06121a;font-weight:900">${idea.title.split(' ')[0].slice(0,2)}</div>
+                   <div style="flex:1"><div style="font-weight:800">${idea.title}</div><div class="small">${capitalize(idea.branch)} · ${capitalize(idea.type)}</div></div>
+                   <div style="display:flex;flex-direction:column;gap:6px"><button class="btn ghost small">Open</button><button class="btn small" data-id="${idea.id}">Remove</button></div>`;
+    d.querySelectorAll('button')[0].addEventListener('click', ()=> openModal(idea.id));
+    d.querySelectorAll('button')[1].addEventListener('click', ()=> { toggleFav(idea.id); });
+    favListEl.appendChild(d);
+  });
+}
+
+/* modal logic */
+const modal = document.getElementById('modal');
+const closeModalBtn = document.getElementById('closeModal');
+const modalTitle = document.getElementById('modalTitle');
+const modalMeta = document.getElementById('modalMeta');
+const modalDesc = document.getElementById('modalDesc');
+const modalStack = document.getElementById('modalStack');
+const modalSteps = document.getElementById('modalSteps');
+const modalThumb = document.getElementById('modalThumb');
+const modalFavBtn = document.getElementById('modalFavBtn');
+const modalShare = document.getElementById('modalShare');
+const modalDup = document.getElementById('modalDup');
+let currentModalId = null;
+
+function openModal(id){
+  const idea = IDEAS.find(i=>i.id===id); if(!idea) return;
+  currentModalId = id;
+  modalTitle.textContent = idea.title;
+  modalMeta.textContent = `${capitalize(idea.branch)} · ${capitalize(idea.type)} · ${capitalize(idea.difficulty)} · ${idea.created ? new Date(idea.created).toLocaleDateString() : ''}`;
+  modalDesc.textContent = idea.description;
+  modalStack.innerHTML = ''; (idea.stack||[]).forEach(s=>{ const el = document.createElement('div'); el.className='tag'; el.textContent = s; modalStack.appendChild(el); });
+  modalSteps.innerHTML = ''; (idea.steps||[]).forEach((st, i)=>{ const p = document.createElement('div'); p.className='step'; p.textContent = `${i+1}. ${st}`; modalSteps.appendChild(p); });
+  modalThumb.textContent = idea.title.split(' ').slice(0,2).join(' ').toUpperCase();
+  modalFavBtn.textContent = favorites.includes(id) ? 'Remove Favorite' : 'Save to Favorites';
+  modal && (modal.style.display = 'flex');
+}
+
+closeModalBtn.addEventListener('click', ()=> modal.style.display='none');
+modal.addEventListener('click', (e)=> { if(e.target === modal) modal.style.display='none'; });
+document.addEventListener('keydown', (e)=> { if(e.key==='Escape'){ modal.style.display='none'; createModal.style.display='none'; } });
+
+modalFavBtn.addEventListener('click', ()=> { if(!currentModalId) return; toggleFav(currentModalId); modalFavBtn.textContent = favorites.includes(currentModalId) ? 'Remove Favorite' : 'Save to Favorites'; });
+modalShare.addEventListener('click', ()=> { if(!currentModalId) return; const idea = IDEAS.find(i=>i.id===currentModalId); navigator.clipboard?.writeText(JSON.stringify(idea, null, 2)); toast('Idea JSON copied'); });
+modalDup.addEventListener('click', ()=> { if(!currentModalId) return; duplicateIdea(currentModalId); modal.style.display='none'; });
+
+/* create idea modal */
+const createModal = document.getElementById('createModal');
+document.getElementById('createIdeaBtn').addEventListener('click', ()=> { createModal.style.display = 'flex'; });
+document.getElementById('closeCreate').addEventListener('click', ()=> createModal.style.display='none');
+document.getElementById('cancelCreate').addEventListener('click', ()=> createModal.style.display='none');
+document.getElementById('saveCreate').addEventListener('click', ()=> {
+  const title = document.getElementById('ciTitle').value.trim();
+  const branch = document.getElementById('ciBranch').value;
+  const type = document.getElementById('ciType').value;
+  const difficulty = document.getElementById('ciDiff').value;
+  const stack = document.getElementById('ciStack').value.split(',').map(s=>s.trim()).filter(Boolean);
+  const desc = document.getElementById('ciDesc').value.trim();
+  const steps = document.getElementById('ciSteps').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  if(!title || !desc){ alert('Please add title & description'); return; }
+  const newIdea = { id: uid(), title, branch, type, difficulty, stack, description: desc, steps, created: Date.now() };
+  IDEAS.unshift(newIdea); saveIdeas(); createModal.style.display='none'; renderList(); toast('Idea created');
+  // clear form
+  document.getElementById('ciTitle').value=''; document.getElementById('ciStack').value=''; document.getElementById('ciDesc').value=''; document.getElementById('ciSteps').value='';
+});
+
+/* toggle favorite */
+function toggleFav(id){
+  if(favorites.includes(id)) favorites = favorites.filter(x=>x!==id);
+  else favorites.unshift(id);
+  saveFavs(); renderList(); renderFavList();
+}
+
+/* duplicate */
+function duplicateIdea(id){
+  const src = IDEAS.find(i=>i.id===id); if(!src) return;
+  const dup = JSON.parse(JSON.stringify(src)); dup.id = uid(); dup.title = src.title + ' (copy)'; dup.created = Date.now();
+  IDEAS.unshift(dup); saveIdeas(); renderList(); toast('Idea duplicated');
+}
+
+/* import/export */
+document.getElementById('importBtn').addEventListener('click', ()=> {
+  const inp = document.createElement('input'); inp.type='file'; inp.accept='.json';
+  inp.addEventListener('change', e=>{
+    const f = e.target.files[0]; if(!f) return;
+    const r = new FileReader();
+    r.onload = ev=>{
+      try{
+        const arr = JSON.parse(ev.target.result);
+        if(!Array.isArray(arr)){ alert('Invalid file'); return; }
+        const newOnes = arr.map(x => ({ id: x.id || uid(), title: x.title||'Untitled', branch: x.branch||'software', type: x.type||'mini', difficulty: x.difficulty||'easy', stack: x.stack||[], description: x.description||'', steps: x.steps||[], created: x.created || Date.now() }));
+        IDEAS = newOnes.concat(IDEAS);
+        saveIdeas(); renderList(); toast('Imported ' + newOnes.length + ' ideas');
+      }catch(err){ alert('Import failed'); }
+    }; r.readAsText(f);
+  });
+  inp.click();
+});
+
+document.getElementById('exportFavBtn').addEventListener('click', ()=> {
+  const favs = IDEAS.filter(i=> favorites.includes(i.id));
+  if(!favs.length){ alert('No favorites'); return; }
+  const blob = new Blob([JSON.stringify(favs,null,2)], { type:'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'favorites.json'; document.body.appendChild(a); a.click(); a.remove();
+  toast('Favorites exported');
+});
+document.getElementById('exportFavs').addEventListener('click', ()=> document.getElementById('exportFavBtn').click());
+document.getElementById('copyFavsBtn').addEventListener('click', ()=> {
+  const favs = IDEAS.filter(i=> favorites.includes(i.id));
+  navigator.clipboard?.writeText(JSON.stringify(favs,null,2));
+  toast('Favorites JSON copied');
+});
+
+/* search & filters wiring */
+searchEl.addEventListener('input', (e)=> { q = e.target.value; page = 1; renderList(); });
+branchChips.forEach(c=> c.addEventListener('click', ()=> {
+  branchChips.forEach(x=> x.classList.remove('active'));
+  c.classList.add('active'); activeBranch = c.getAttribute('data-branch') || 'all'; page = 1; renderList();
+}));
+typeChips.forEach(c=> c.addEventListener('click', ()=> {
+  typeChips.forEach(x=> x.classList.remove('active'));
+  c.classList.add('active'); activeType = c.getAttribute('data-type') || 'all'; page = 1; renderList();
+}));
+sortBy.addEventListener('change', ()=> { activeSort = sortBy.value; renderList(); });
+
+/* reset / show all */
+document.getElementById('resetView').addEventListener('click', ()=> {
+  searchEl.value=''; q=''; activeBranch='all'; activeType='all'; page=1; document.querySelectorAll('.chip').forEach(x=> x.classList.remove('active'));
+  document.querySelectorAll('.chip[data-branch="all"], .chip[data-type="all"]').forEach(x=> x.classList.add('active'));
+  renderList();
+});
+document.getElementById('showAll').addEventListener('click', ()=> { page=1; renderList(); });
+
+/* keyboard shortcuts */
+addEventListener('keydown', e=> { if(e.key === '/') { e.preventDefault(); searchEl.focus(); } });
+
+/* small toast */
+function toast(txt){
+  const n = document.createElement('div'); n.textContent = txt; n.style.position='fixed'; n.style.right='20px'; n.style.bottom='24px';
+  n.style.background='linear-gradient(90deg,#151826,#0f1722)'; n.style.padding='12px 16px'; n.style.borderRadius='12px'; n.style.zIndex=99999; n.style.boxShadow='0 10px 30px rgba(0,0,0,0.6)';
+  document.body.appendChild(n); requestAnimationFrame(()=> { n.style.opacity='1'; n.style.transform='translateY(0)'; });
+  setTimeout(()=> n.remove(),1500);
+}
+
+/* utilities */
+function capitalize(s){ return s? s.charAt(0).toUpperCase()+s.slice(1):''; }
+
+/* load & initial render */
+function loadAndRender(){ IDEAS = loadIdeas() || SAMPLE.slice(); favorites = loadFavs(); renderList(); renderFavList(); }
+loadAndRender();
+
+/* save on unload */
+addEventListener('beforeunload', ()=> saveIdeas());
+
+/* initial small UI hooks */
+document.getElementById('resetView').click(); // sets defaults
+
+/* toast initial message */
+setTimeout(()=> toast('Project Ideas loaded — press / to search'), 700);
+
+</script>
+</body>
+</html>

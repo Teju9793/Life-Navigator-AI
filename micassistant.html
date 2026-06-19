@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Life Navigator — Mic Assistant (Demo)</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg1:#030315; --bg2:#071028;
+    --accentA:#7be2ff; --accentB:#9b7bff; --accentC:#ff80d0;
+    --glass: rgba(255,255,255,0.03);
+    --muted: rgba(232,246,255,0.82);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:linear-gradient(180deg,var(--bg1),var(--bg2));color:#e8f6ff;font-family:Inter,system-ui,Segoe UI,Roboto,Arial;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:980px;margin:20px auto;padding:18px;position:relative}
+  .header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+  .brand{font-weight:900;font-size:20px}
+  .brand .accent{background:linear-gradient(90deg,var(--accentA),var(--accentB));-webkit-background-clip:text;color:transparent}
+  .badge{padding:6px 10px;border-radius:999px;background:linear-gradient(90deg,var(--accentA),var(--accentB));color:#04121a;font-weight:900}
+  /* Planets cluster */
+  .canvas-wrap{position:fixed;inset:0;pointer-events:none;z-index:0}
+  .cluster{position:fixed;left:62%;top:12vh;width:420px;height:420px;transform:translateX(-18%);z-index:0;mix-blend-mode:screen;opacity:0.92}
+  .cluster .planet{position:absolute;border-radius:50%;box-shadow:0 20px 60px rgba(0,0,0,0.6), inset 0 -8px 14px rgba(0,0,0,0.25);transform-origin:center}
+  .p1{width:120px;height:120px;left:48%;top:6%;background:linear-gradient(90deg,var(--accentA),var(--accentB));animation:spinRev 40s linear infinite}
+  .p2{width:72px;height:72px;left:6%;top:52%;background:linear-gradient(90deg,#ffd36e,#ff914f);animation:spinRev 60s linear infinite}
+  .p3{width:48px;height:48px;left:44%;top:78%;background:linear-gradient(90deg,#b4ffd9,#9be7ff);animation:spinRev 28s linear infinite}
+  @keyframes spinRev{from{transform:rotate(0)}to{transform:rotate(-360deg)}}
+  .rays{position:fixed;left:12%;bottom:6vh;width:400px;height:400px;border-radius:50%;opacity:0.06;background:radial-gradient(closest-side, rgba(155,123,255,0.06), transparent 45%),conic-gradient(from 0deg, rgba(255,128,208,0.02), rgba(123,226,255,0.02));pointer-events:none}
+  /* Card */
+  .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:14px;padding:16px;border:1px solid rgba(255,255,255,0.04);box-shadow:0 26px 60px rgba(0,0,0,0.6);position:relative;z-index:2}
+  .title{font-weight:800;font-size:18px;margin-bottom:6px}
+  .small{font-size:0.9rem;color:var(--muted)}
+  /* Chat area */
+  .chat-wrap{display:flex;flex-direction:column;gap:12px}
+  .chat-window{height:360px;overflow:auto;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,0.03);background:linear-gradient(180deg, rgba(255,255,255,0.006), transparent)}
+  .msg{display:flex;margin-bottom:10px;gap:10px;align-items:flex-start}
+  .msg.bot{justify-content:flex-start}
+  .msg.user{justify-content:flex-end}
+  .bubble{max-width:78%;padding:10px;border-radius:12px;line-height:1.25}
+  .bubble.bot{background:linear-gradient(90deg,#081020,#0f1722);border:1px solid rgba(123,92,255,0.06);color:#e8f6ff}
+  .bubble.user{background:linear-gradient(90deg,var(--accentC),var(--accentA));color:#06121a}
+  /* controls */
+  .controls{display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap}
+  .btn{padding:10px 12px;border-radius:10px;border:none;cursor:pointer;font-weight:900;background:linear-gradient(90deg,var(--accentB),var(--accentC));color:#06121a}
+  .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted);font-weight:700}
+  .mic-indicator{display:flex;align-items:center;gap:8px;font-weight:800}
+  .mic-dot{width:10px;height:10px;border-radius:50%;background:#ff6b6b;box-shadow:0 6px 20px rgba(255,107,107,0.18)}
+  .controls .toggle{display:flex;gap:6px;align-items:center}
+  .status{font-size:0.88rem;color:var(--muted);margin-left:6px}
+  input.input{flex:1;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.06);background:rgba(3,5,18,0.65);color:#e8f6ff}
+  .options{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+  .note{margin-top:8px;font-size:0.86rem;color:var(--muted)}
+  footer{margin-top:14px;text-align:center;color:var(--muted)}
+  @media (max-width:720px){ .cluster{display:none} .chat-window{height:260px} }
+</style>
+</head>
+<body>
+
+<div class="canvas-wrap" aria-hidden="true">
+  <div class="cluster">
+    <div class="planet p1"></div>
+    <div class="planet p2"></div>
+    <div class="planet p3"></div>
+  </div>
+  <div class="rays"></div>
+</div>
+
+<div class="wrap">
+  <div class="header">
+    <div class="brand">Life <span class="accent">Navigator</span> <span class="accent">AI</span></div>
+    <div class="badge">Powered by NeuroChamp</div>
+  </div>
+
+  <div class="card" role="region" aria-label="Voice assistant">
+    <div class="title">Mic Assistant</div>
+    <div class="small">Speak to the assistant — transcribes your voice and replies with text and optional voice output. Works offline with browser speech APIs.</div>
+
+    <div style="height:12px"></div>
+
+    <div class="chat-wrap">
+      <div id="chatWindow" class="chat-window" role="log" aria-live="polite" aria-atomic="false"></div>
+
+      <div style="display:flex;gap:8px;align-items:center">
+        <input id="manualInput" class="input" placeholder="Type or press speak to transcribe..." />
+        <button id="sendBtn" class="btn">Ask</button>
+      </div>
+
+      <div class="options">
+        <div class="mic-indicator" id="micStatus">
+          <div class="mic-dot" id="micDot" style="opacity:0"></div>
+          <div id="micText" class="small">Mic idle</div>
+        </div>
+
+        <div class="controls">
+          <button id="startMic" class="btn">Start Listening</button>
+          <button id="stopMic" class="btn ghost" disabled>Stop</button>
+          <label style="display:flex;align-items:center;gap:8px" class="small">
+            <input type="checkbox" id="speakReply" checked /> <span class="small">Speak replies</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="note">Tip: If speech doesn't work, open in Chrome/Edge and allow microphone. For private AI replies, you can later wire the assistant to your backend — see comments in the JS.</div>
+    </div>
+  </div>
+
+  <footer>Mic Assistant • Life Navigator — Powered by NeuroChamp</footer>
+</div>
+
+<script>
+/* Mic Assistant — uses Web Speech API (SpeechRecognition) and SpeechSynthesis for TTS.
+   Works best in Chrome/Edge on desktop or supported mobile browsers.
+   Save as mic_assistant.html and open on localhost or HTTPS.
+
+   If you want to send the transcribed text to a real backend (OpenAI), replace the
+   local assistantReply(...) call with a fetch to your endpoint, commented in the code.
+*/
+
+/* ---------------------- feature detection ---------------------- */
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+const synth = window.speechSynthesis;
+const supportsRecognition = !!SpeechRecognition;
+const supportsSynthesis = !!synth;
+
+/* ---------------------- UI elements ---------------------- */
+const chatWindow = document.getElementById('chatWindow');
+const startMicBtn = document.getElementById('startMic');
+const stopMicBtn = document.getElementById('stopMic');
+const micDot = document.getElementById('micDot');
+const micText = document.getElementById('micText');
+const manualInput = document.getElementById('manualInput');
+const sendBtn = document.getElementById('sendBtn');
+const speakReplyCheckbox = document.getElementById('speakReply');
+
+/* ---------------------- chat helpers ---------------------- */
+function appendMessage(who, html){
+  const container = document.createElement('div');
+  container.className = 'msg ' + (who === 'user' ? 'user' : 'bot');
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble ' + (who === 'user' ? 'user' : 'bot');
+  bubble.innerHTML = html;
+  container.appendChild(bubble);
+  chatWindow.appendChild(container);
+  chatWindow.scrollTop = chatWindow.scrollHeight;
+}
+
+/* welcome */
+appendMessage('bot', 'Hi — I am Navigator Assistant (voice). Click <strong>Start Listening</strong> and speak, or type below and press Ask.');
+
+/* ---------------------- local assistant logic ---------------------- */
+/* This is the same local heuristic used in your platform to demo replies.
+   Replace assistantReply(...) internals with a fetch to your backend for smarter answers.
+*/
+function assistantReply(input){
+  const text = input.toLowerCase();
+  if(text.includes('project')) return "Try a portfolio project: build a React frontend + Node API and deploy. I can generate a step list if you want.";
+  if(text.includes('roadmap')) return "Open Roadmap Builder, pick your branch, and use presets. Start with fundamentals for 2–3 months then projects.";
+  if(text.includes('interview') || text.includes('placement')) return "Start DSA practice: 50 easy, 50 medium, 20 hard. Build 3 projects and do 5 mock interviews.";
+  if(text.includes('resume')) return "Make resume 1 page, list 3 projects with impact (numbers). Use the Resume Analyzer to see missing skills.";
+  if(text.includes('hello') || text.includes('hi') || text.includes('hey')) return "Hello! How can I help your journey today?";
+  return "I can suggest projects, help build a roadmap, or give interview tips — say 'projects', 'roadmap', or 'interview'.";
+}
+
+/* ---------------------- speech recognition setup ---------------------- */
+let recognizer = null;
+let listening = false;
+
+if(supportsRecognition){
+  recognizer = new SpeechRecognition();
+  recognizer.lang = 'en-IN';           // Indian English default (you can change)
+  recognizer.interimResults = true;    // show interim transcripts
+  recognizer.continuous = true;        // keep listening until stopped
+
+  recognizer.onstart = () => {
+    listening = true;
+    micDot.style.opacity = 1;
+    micText.textContent = 'Listening...';
+    startMicBtn.disabled = true;
+    stopMicBtn.disabled = false;
+  };
+
+  recognizer.onend = () => {
+    listening = false;
+    micDot.style.opacity = 0;
+    micText.textContent = 'Mic idle';
+    startMicBtn.disabled = false;
+    stopMicBtn.disabled = true;
+  };
+
+  let interimTranscript = '';
+  recognizer.onresult = (event) => {
+    let finalTranscript = '';
+    interimTranscript = '';
+    for (let i = event.resultIndex; i < event.results.length; ++i) {
+      const r = event.results[i];
+      if (r.isFinal) finalTranscript += r[0].transcript;
+      else interimTranscript += r[0].transcript;
+    }
+    // show interim in input for quick edit, but don't overwrite user typed text if they typed
+    manualInput.value = (finalTranscript || interimTranscript) || manualInput.value;
+  };
+
+  recognizer.onerror = (e) => {
+    console.warn('SpeechRecognition error', e);
+    if(e.error === 'not-allowed' || e.error === 'security') micText.textContent = 'Microphone blocked — allow mic in site settings';
+    else micText.textContent = 'Error: ' + (e.error || 'unknown');
+    listening = false;
+    micDot.style.opacity = 0;
+    startMicBtn.disabled = false;
+    stopMicBtn.disabled = true;
+  };
+}
+
+/* ---------------------- button handlers ---------------------- */
+startMicBtn.addEventListener('click', ()=>{
+  if(!supportsRecognition){
+    alert('Speech Recognition not supported in this browser. Use Chrome/Edge or use manual typing.');
+    return;
+  }
+  try{
+    recognizer.start();
+  }catch(e){
+    // some browsers throw if start called twice
+    console.warn(e);
+  }
+});
+
+stopMicBtn.addEventListener('click', ()=>{
+  if(recognizer && listening) recognizer.stop();
+  listening = false;
+  micDot.style.opacity = 0;
+  micText.textContent = 'Mic idle';
+});
+
+/* send typed/transcribed text for assistant reply */
+sendBtn.addEventListener('click', ()=> {
+  const text = manualInput.value.trim();
+  if(!text) return;
+  appendMessage('user', escapeHtml(text));
+  manualInput.value = '';
+  appendMessage('bot', '<em>Thinking...</em>');
+  // simple delay to show typing
+  setTimeout(()=> {
+    // remove the 'Thinking...' bubble (last bot message)
+    const last = chatWindow.querySelectorAll('.msg.bot');
+    if(last.length) last[last.length-1].remove();
+    // get reply (local)
+    const reply = assistantReply(text);
+    appendMessage('bot', escapeHtml(reply));
+    if(speakReplyCheckbox.checked) speakText(reply);
+  }, 500 + Math.min(2000, text.length*8));
+});
+
+/* press Enter to send */
+manualInput.addEventListener('keydown', (e)=>{
+  if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); sendBtn.click(); }
+});
+
+/* ---------------------- text-to-speech ---------------------- */
+function speakText(text){
+  if(!supportsSynthesis) return;
+  // cancel any ongoing
+  try { synth.cancel(); } catch(e){}
+  const uttr = new SpeechSynthesisUtterance(text);
+  uttr.lang = 'en-IN';
+  // choose a voice that matches (best effort)
+  const voices = synth.getVoices();
+  if(voices && voices.length){
+    // pick a voice that has 'en' and is not too robotic if possible
+    const v = voices.find(v=>/english|en-/.test(v.name.toLowerCase())) || voices[0];
+    if(v) uttr.voice = v;
+  }
+  uttr.rate = 1.0; uttr.pitch = 1.0;
+  synth.speak(uttr);
+}
+
+/* ---------------------- small helpers ---------------------- */
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g, (m) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+/* ---------------------- Optional: wire to backend (commented example) ---------------------- */
+/*
+  If you want the assistant to use OpenAI or your custom AI:
+  1) Create a backend endpoint (POST /api/assistant) that accepts JSON { prompt }
+  2) In the send handler above, replace assistantReply(text) with:
+
+      appendMessage('bot', '<em>Thinking (AI)...</em>');
+      fetch('/api/assistant', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: text })
+      })
+      .then(r=>r.json())
+      .then(data=>{
+        // expected: { reply: '...' }
+        // remove previous thinking bubble, then append
+        // also optionally speak
+        appendMessage('bot', escapeHtml(data.reply));
+        if(speakReplyCheckbox.checked) speakText(data.reply);
+      })
+      .catch(err => { console.error(err); appendMessage('bot', 'Error calling AI backend') });
+
+  Keep sensitive API keys on the server only.
+*/
+
+/* ---------------------- final notes ---------------------- */
+if(!supportsRecognition) micText.textContent = 'SpeechRecognition not supported';
+if(!supportsSynthesis) console.warn('SpeechSynthesis not supported — replies will appear as text only');
+</script>
+</body>
+</html>

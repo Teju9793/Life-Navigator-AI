@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Motivational Zone — Life Navigator</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg1: #030315;
+      --bg2: #071028;
+      --accent1: #7be2ff;
+      --accent2: #b57bff;
+      --neon1: #ff6fb5;
+      --neon2: #ffd479;
+      --glass: rgba(255,255,255,0.04);
+      --card-border: rgba(255,255,255,0.06);
+      --text: #e8f6ff;
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+      min-height:100vh;
+      background: linear-gradient(180deg, var(--bg1), var(--bg2));
+      color:var(--text);
+      overflow-y:auto;
+    }
+
+    /* starfield canvas */
+    #stars{
+      position:fixed;
+      inset:0;
+      z-index:0;
+    }
+
+    .wrap{
+      position:relative;
+      z-index:2;
+      max-width:1100px;
+      margin:0 auto;
+      padding:26px;
+    }
+
+    header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom:18px;
+    }
+
+    .left{
+      display:flex;
+      align-items:center;
+      gap:12px;
+    }
+
+    /* back neon (same as dashboard) */
+    .back-neon{
+      padding:8px 16px;
+      background: linear-gradient(90deg,var(--accent1),var(--accent2));
+      color:#06121a;
+      border-radius:10px;
+      font-weight:700;
+      text-decoration:none;
+      box-shadow:0 0 15px rgba(123,226,255,0.28), 0 0 25px rgba(181,123,255,0.22);
+      transition:transform .18s, box-shadow .18s;
+    }
+    .back-neon:hover{ transform:translateY(-3px); box-shadow:0 0 26px rgba(123,226,255,0.6),0 0 36px rgba(181,123,255,0.5); }
+
+    .brand{ font-weight:900; font-size:18px; }
+    .accent{ background:linear-gradient(90deg,var(--accent1),var(--accent2)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+
+    .subtitle{ opacity:0.85; font-size:13px; }
+
+    /* layout */
+    .top-controls{ display:flex; gap:12px; align-items:center; margin-bottom:18px; flex-wrap:wrap; }
+
+    .quote-card{
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:14px;
+      padding:18px;
+      border:1px solid var(--card-border);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 12px 34px rgba(0,0,0,0.45);
+      display:flex;
+      gap:14px;
+      align-items:center;
+    }
+
+    .quote-left{
+      width:72px;height:72px;border-radius:12px;
+      display:grid;place-items:center;
+      background:linear-gradient(135deg,var(--accent1),var(--accent2));
+      color:#06121a;font-weight:900;
+      font-size:20px;
+      flex-shrink:0;
+    }
+
+    .quote-body{ flex:1; }
+    .quote-text{ font-size:18px; font-weight:700; line-height:1.35; margin-bottom:8px; color:var(--text); }
+    .quote-lang{ font-size:13px; opacity:0.8; margin-bottom:10px; }
+
+    .controls-row{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+
+    .btn-neon{
+      padding:10px 14px;border-radius:12px;border:0;font-weight:800;
+      background:linear-gradient(90deg,var(--neon1),var(--neon2)); color:#04121a;
+      cursor:pointer; box-shadow:0 10px 30px rgba(255,111,181,0.12);
+    }
+    .btn-ghost{
+      padding:9px 12px;border-radius:10px;background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--text);font-weight:700;cursor:pointer;
+    }
+
+    /* video grid (dashboard-style cards) */
+    .section-title{ margin-top:18px; margin-bottom:12px; font-weight:900; font-size:18px; }
+    .video-grid{
+      display:grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap:16px;
+    }
+
+    .v-card{
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:12px; padding:12px; border:1px solid var(--card-border);
+      box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+      display:flex; flex-direction:column; gap:10px;
+    }
+
+    .thumbnail{ width:100%; height:150px; border-radius:8px; background:#111; object-fit:cover; }
+
+    .v-title{ font-weight:800; font-size:15px; color:var(--text); }
+    .v-desc{ font-size:13px; opacity:0.9; }
+
+    .v-actions{ display:flex; gap:8px; margin-top:auto; }
+
+    .watch-btn{ padding:8px 12px; border-radius:10px; background:linear-gradient(90deg,var(--accent1),var(--accent2)); border:0; cursor:pointer; font-weight:800; color:#06121a; }
+
+    /* small reminder */
+    .reminder{
+      margin-top:14px;
+      padding:12px;border-radius:12px;border:1px solid var(--card-border);
+      background:linear-gradient(90deg, rgba(123,226,255,0.02), rgba(181,123,255,0.02));
+      font-weight:700; text-align:center;
+    }
+
+    /* layout responsiveness */
+    @media (max-width:720px){
+      .quote-text{ font-size:16px }
+      .thumbnail{ height:120px }
+    }
+
+    /* subtle focus states */
+    button:active{ transform:translateY(1px) }
+  </style>
+</head>
+
+<body>
+
+<canvas id="stars"></canvas>
+
+<div class="wrap">
+  <header>
+    <div class="left">
+      <a class="back-neon" href="Dash.html">← Back</a>
+      <div>
+        <div class="brand">Motivational <span class="accent">Zone</span></div>
+        <div class="subtitle">Stay inspired — quotes & videos in Kannada + English</div>
+      </div>
+    </div>
+    <div class="right">
+      <div class="subtitle">Life Navigator • Motivational Zone</div>
+    </div>
+  </header>
+
+  <!-- Quote + controls -->
+  <div class="quote-card">
+    <div class="quote-left">💫</div>
+
+    <div class="quote-body">
+      <div id="quoteText" class="quote-text">Loading inspiring quote...</div>
+      <div class="quote-lang" id="quoteLang">Language: English</div>
+
+      <div class="controls-row">
+        <button class="btn-neon" id="newQuoteBtn">New Quote</button>
+        <button class="btn-ghost" id="toggleLangBtn">Switch Language</button>
+        <select id="categorySelect" class="btn-ghost" style="padding:9px 10px;">
+          <option value="all">All</option>
+          <option value="motivation">Motivation</option>
+          <option value="success">Success</option>
+          <option value="focus">Focus</option>
+          <option value="discipline">Discipline</option>
+        </select>
+        <button id="copyBtn" class="btn-ghost" title="Copy quote">Copy</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Videos -->
+  <div class="section-title">🔥 Motivational Videos (Selected)</div>
+  <div class="video-grid" id="videoGrid">
+    <!-- video cards injected by JS -->
+  </div>
+
+  <div class="reminder">Today’s effort = Tomorrow’s success. Do one thing that moves you forward.</div>
+</div>
+
+<script>
+/* --------------------------
+   STARFIELD (lightweight)
+   -------------------------- */
+const cvs = document.getElementById('stars');
+const ctx = cvs.getContext('2d');
+function resize(){ cvs.width = innerWidth; cvs.height = innerHeight; }
+resize(); addEventListener('resize', resize);
+
+function starLoop(){
+  ctx.clearRect(0,0,cvs.width,cvs.height);
+  for(let i=0;i<160;i++){
+    ctx.fillStyle = "rgba(255,255,255,"+(Math.random()*0.6)+")";
+    ctx.fillRect(Math.random()*cvs.width, Math.random()*cvs.height, 1, 1);
+  }
+  requestAnimationFrame(starLoop);
+}
+starLoop();
+
+/* --------------------------
+   QUOTES (English + Kannada)
+   - each quote has text, lang, category
+   -------------------------- */
+
+const quotes = [
+  /* --- ENGLISH (20) --- */
+  {text:"Push yourself, because no one else is going to do it for you.", lang:"en", cat:"motivation"},
+  {text:"Dream big. Start small. Act now.", lang:"en", cat:"motivation"},
+  {text:"Success is built from consistent small steps.", lang:"en", cat:"success"},
+  {text:"Do something today that your future self will thank you for.", lang:"en", cat:"success"},
+  {text:"Discipline is choosing between what you want now and what you want most.", lang:"en", cat:"discipline"},
+  {text:"Fall seven times, stand up eight.", lang:"en", cat:"motivation"},
+  {text:"Your comfort zone is beautiful, but nothing ever grows there.", lang:"en", cat:"motivation"},
+  {text:"Focus on progress, not perfection.", lang:"en", cat:"focus"},
+  {text:"The only limit is the one you set yourself.", lang:"en", cat:"motivation"},
+  {text:"Hard work beats talent when talent doesn't work hard.", lang:"en", cat:"motivation"},
+  {text:"Winners are not people who never fail, but people who never quit.", lang:"en", cat:"motivation"},
+  {text:"Consistency compounds — keep showing up.", lang:"en", cat:"discipline"},
+  {text:"Make your habits stronger than your excuses.", lang:"en", cat:"discipline"},
+  {text:"Start where you are. Use what you have. Do what you can.", lang:"en", cat:"motivation"},
+  {text:"The secret of getting ahead is getting started.", lang:"en", cat:"motivation"},
+  {text:"Success usually comes to those who are too busy to be looking for it.", lang:"en", cat:"success"},
+  {text:"The harder you work for something, the greater you’ll feel when you achieve it.", lang:"en", cat:"motivation"},
+  {text:"Small daily improvements are the key to staggering long-term results.", lang:"en", cat:"focus"},
+  {text:"Be stronger than your strongest excuse.", lang:"en", cat:"discipline"},
+  {text:"Your future is created by what you do today, not tomorrow.", lang:"en", cat:"success"},
+
+  /* --- KANNADA (20) --- */
+  {text:"ನೀನು ದಿನಕ್ಕೊಂದು ಚಿಕ್ಕ ಹೆಜ್ಜೆ ಹಾಕಿದರೆ, ಒಂದು ದಿನ ದೊಡ್ಡ ಪ್ರಯಾಣ ಮಾಡುತ್ತೀಯ.", lang:"kn", cat:"motivation"},
+  {text:"ಸುಮಾರು ಸುಲಭವಿಲ್ಲದ ಕೆಲಸದಲ್ಲಿ ಜಯವೇ ಸಾಧನೆಯ ರಹಸ್ಯ.", lang:"kn", cat:"motivation"},
+  {text:"ಸ್ವಲ್ಪ ದಿನನಿತ್ಯದ ಅಭ್ಯಾಸದಿಂದ ದೊಡ್ಡ ಫಲ ಸಿಗುತ್ತದೆ.", lang:"kn", cat:"discipline"},
+  {text:"ಇಂದು ಮಾಡಿದ ಪ್ರಯತ್ನವು ನಿನ್ನ ನಾಳೆಯ ಭವಿಷ್ಯ ಕಟ್ಟುತ್ತದೆ.", lang:"kn", cat:"success"},
+  {text:"ಮೋಕುಟದ ಹಿಂದೆ ಪ್ರೇರಣೆ—ಶ್ರಮದಿಂದಲೇ ದೊರೆಯುತ್ತದೆ.", lang:"kn", cat:"motivation"},
+  {text:"ನಿಖರತೆಗಿಂತ ಪ್ರಗತಿ ಮುಖ್ಯ.", lang:"kn", cat:"focus"},
+  {text:"ಚೆನ್ನಾಗಿ ನಡೆಯಲು ಸೋಲು ಹೂಡಿಕೆಯಾಗಿರಲಿ; ಮರು ಎತ್ತಿಕೊಳ್ಳು.", lang:"kn", cat:"motivation"},
+  {text:"ಉದ್ಯಮವೇ ಯಶಸ್ಸಿನ ದಾರಿ.", lang:"kn", cat:"success"},
+  {text:"ನಿನ್ನ ದಿನಚರಿಯನ್ನು ಬದಲಾಯಿಸಿದರೆ ಜೀವನ ಬದಲಾಗುತ್ತದೆ.", lang:"kn", cat:"discipline"},
+  {text:"ಪ್ರತಿದಿನ ಜೀವನದಿಂದ ಕಲಿತುಕೋ — ನಿತ್ಯ ನೀವು ಬೆಳೆದಿರಿ.", lang:"kn", cat:"motivation"},
+  {text:"ವಿಷಯದ ಮೇಲೆ ತೊಡಗಿಸಿಕೊಂಡು ಇದ್ದರೆ ಫಲ ಸ್ವಾಭಾವಿಕ.", lang:"kn", cat:"focus"},
+  {text:"ಗೋಲು ಶೇಖರಣೆಯೊಂದಿಗೆ ಕಾರ್ಯನಿರ್ವಹಿಸಿ — ಯಶಸ್ಸು ಸ್ವಾಗತಿಸುತ್ತದೆ.", lang:"kn", cat:"success"},
+  {text:"ಒಂದು ದಿನದ ಶ್ರಮವು ಸಾವಿರ ದಿನದ ನೀರವತೆಗೆ ಸಮ.", lang:"kn", cat:"motivation"},
+  {text:"ನಿನ್ನ ಕಾರಣ ಒತ್ತಾಯಿಸು, ಹೊರಗಿನ ಮಾತುಗಳಿಗೆ ಇಲ್ಲ.", lang:"kn", cat:"discipline"},
+  {text:"ಕಠಿಣ ಕಷ್ಟವೇ ಕುಂಭನು ಉಳ್ಳವನು ಮಾಡುತ್ತದೆ.", lang:"kn", cat:"motivation"},
+  {text:"ಪ್ರತಿದಿನದ ಚಿಕ್ಕ ಸಾಧನೆಗಳು ದೊಡ್ಡ ಫಲಕ್ಕೆ ಕಾರಣ.", lang:"kn", cat:"focus"},
+  {text:"ಯಶಸ್ಸು ತಕ್ಷಣ ಆಗದು — ನಿರಂತರ ಪ್ರಯತ್ನವೇ ಅದು.", lang:"kn", cat:"success"},
+  {text:"ನಿನ್ನ ಭವಿಷ್ಯಕ್ಕೆ ಈಗ ನೀವೇ ಹೂಡಿಕೆ ಮಾಡಿ.", lang:"kn", cat:"success"},
+  {text:"ವಿಜಯಕ್ಕಾಗಿ ಶುರುಮಾಡು — ಭಾಗ್ಯವನ್ನು ಕೈಗೆ ಕೊಂಡುಕೊಳ್ಳು.", lang:"kn", cat:"motivation"},
+  {text:"ಪ್ರತಿಫಲಕ್ಕೆ ಧೈರ್ಯವಿರಲಿ, ನಿರಂತರವಾಗಿರು.", lang:"kn", cat:"discipline"}
+];
+
+/* state */
+let currentLang = 'en'; // 'en' or 'kn'
+let currentCategory = 'all';
+
+function pickQuote(){
+  const filtered = quotes.filter(q => (currentCategory==='all' ? true : q.cat === currentCategory) && (currentLang ? q.lang === currentLang : true));
+  if(filtered.length === 0){
+    return {text: "No quotes available for this selection. Try All.", lang: currentLang};
+  }
+  return filtered[Math.floor(Math.random()*filtered.length)];
+}
+
+/* DOM */
+const quoteText = document.getElementById('quoteText');
+const quoteLang = document.getElementById('quoteLang');
+const newQuoteBtn = document.getElementById('newQuoteBtn');
+const toggleLangBtn = document.getElementById('toggleLangBtn');
+const categorySelect = document.getElementById('categorySelect');
+const copyBtn = document.getElementById('copyBtn');
+
+function showQuote(){
+  const q = pickQuote();
+  quoteText.textContent = q.text;
+  quoteLang.textContent = (q.lang==='en' ? 'Language: English' : 'Language: Kannada');
+}
+
+/* events */
+newQuoteBtn.addEventListener('click', ()=> showQuote());
+
+toggleLangBtn.addEventListener('click', ()=>{
+  // toggle between English & Kannada
+  currentLang = (currentLang === 'en') ? 'kn' : 'en';
+  // if selected language has no quotes in category, fallback to all
+  const available = quotes.some(q => (currentCategory==='all' || q.cat === currentCategory) && q.lang === currentLang);
+  if(!available){
+    currentCategory = 'all';
+    categorySelect.value = 'all';
+  }
+  showQuote();
+});
+
+categorySelect.addEventListener('change', (e)=>{
+  currentCategory = e.target.value;
+  showQuote();
+});
+
+copyBtn.addEventListener('click', ()=>{
+  const text = quoteText.textContent;
+  navigator.clipboard?.writeText(text).then(()=>{ copyBtn.textContent = 'Copied ✓'; setTimeout(()=>copyBtn.textContent='Copy',1200); }).catch(()=>{ alert('Copy failed'); });
+});
+
+/* init */
+showQuote();
+
+/* --------------------------
+   Video list
+   -------------------------- */
+const videos = [
+  { id: "ZXsQAXx_ao0", title:"How to stay consistent every day", desc:"Short motivation to build daily habits."},
+  { id: "KxGRhd_iWuE", title:"When you feel like giving up", desc:"Motivational speech on persistence."},
+  { id: "wnHW6o8WMas", title:"The power of hard work", desc:"Why hard work matters."},
+  { id: "26U_seo0a1g", title:"Discipline equals success", desc:"How discipline changes life."},
+  { id: "dI9u_5rQw3g", title:"Start now — don't wait", desc:"Get started today."},
+  { id: "QK0m2u3Y2Wc", title:"Focus & Deep Work", desc:"Techniques for focus."}
+];
+
+const videoGrid = document.getElementById('videoGrid');
+
+function makeThumbUrl(yid){ return `https://img.youtube.com/vi/${yid}/hqdefault.jpg`; }
+
+function renderVideos(){
+  videoGrid.innerHTML = '';
+  videos.forEach(v=>{
+    const el = document.createElement('div'); el.className='v-card';
+    el.innerHTML = `
+      <img class="thumbnail" src="${makeThumbUrl(v.id)}" alt="${v.title}">
+      <div class="v-title">${v.title}</div>
+      <div class="v-desc">${v.desc}</div>
+      <div class="v-actions">
+         <button class="watch-btn" data-id="${v.id}">Watch</button>
+         <a class="btn-ghost" style="margin-left:auto" href="https://www.youtube.com/watch?v=${v.id}" target="_blank">Open</a>
+      </div>
+    `;
+    videoGrid.appendChild(el);
+  });
+
+  // attach watch handlers to open in new window (or modal)
+  document.querySelectorAll('.watch-btn').forEach(b=>{
+    b.addEventListener('click', (e)=>{
+      const vid = e.currentTarget.dataset.id;
+      window.open(`https://www.youtube.com/watch?v=${vid}`, '_blank');
+    });
+  });
+}
+
+renderVideos();
+
+</script>
+
+</body>
+</html>

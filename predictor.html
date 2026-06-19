@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="kn">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Career Predictor — Life Navigator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg1:#030315; --bg2:#071028;
+      --accent1:#7be2ff; --accent2:#b57bff;
+      --neon1:#ff6fb5; --neon2:#ffd479;
+      --card-border: rgba(255,255,255,0.06);
+      --glass: rgba(255,255,255,0.03);
+      --text:#e8f6ff;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family:Inter,system-ui,Segoe UI,Roboto,sans-serif;
+      background: linear-gradient(180deg,var(--bg1),var(--bg2));
+      color:var(--text); min-height:100vh;
+    }
+    #stars{position:fixed;inset:0;z-index:0}
+    .wrap{position:relative;z-index:2;max-width:1100px;margin:0 auto;padding:26px}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    .left{display:flex;align-items:center;gap:12px}
+    .back-neon{padding:8px 16px;border-radius:10px;background:linear-gradient(90deg,var(--accent1),var(--accent2));color:#06121a;font-weight:800;text-decoration:none;box-shadow:0 0 18px rgba(123,226,255,0.18)}
+    .brand{font-weight:900;font-size:18px}
+    .subtitle{opacity:0.85;font-size:13px}
+    /* layout */
+    .grid{display:grid;grid-template-columns: 1fr 380px;gap:18px}
+    @media(max-width:980px){ .grid{grid-template-columns:1fr; } }
+
+    /* left column: skill selection */
+    .panel{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:12px;padding:16px;border:1px solid var(--card-border);backdrop-filter:blur(10px);box-shadow:0 20px 50px rgba(0,0,0,0.5)}
+    .section-title{font-weight:900;margin-bottom:10px}
+
+    .chips{display:flex;flex-wrap:wrap;gap:10px}
+    .chip{padding:8px 12px;border-radius:12px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.04);cursor:pointer;font-weight:700}
+    .chip.selected{background:linear-gradient(90deg,var(--accent1),var(--accent2));color:#06121a;box-shadow:0 8px 24px rgba(123,226,255,0.08)}
+
+    .controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+    .select, .input{padding:10px;border-radius:10px;border:1px solid var(--card-border);background:transparent;color:var(--text);font-weight:700}
+    .predict-btn{padding:12px 18px;border-radius:12px;border:0;background:linear-gradient(90deg,var(--neon1),var(--neon2));color:#06121a;font-weight:900;cursor:pointer;box-shadow:0 20px 50px rgba(255,111,181,0.08)}
+
+    /* right column: result area */
+    .result-panel{position:sticky;top:24px;height:fit-content}
+    .result-card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:12px;padding:14px;border:1px solid var(--card-border);backdrop-filter:blur(10px);box-shadow:0 20px 50px rgba(0,0,0,0.5)}
+    .pill{display:inline-block;padding:6px 10px;border-radius:999px;background:linear-gradient(90deg,var(--accent1),var(--accent2));color:#06121a;font-weight:800;margin-right:8px;margin-bottom:8px}
+    .small{font-size:13px;opacity:0.85}
+
+    .career-list{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+    .career-item{border-radius:10px;padding:12px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.03);display:flex;gap:12px;align-items:start}
+    .career-rank{font-weight:900;font-size:14px;color:var(--accent1);min-width:36px}
+    .career-body{flex:1}
+    .badge{padding:6px 8px;border-radius:8px;background:linear-gradient(90deg,var(--neon1),var(--neon2));color:#06121a;font-weight:800;font-size:12px}
+
+    .missing-list{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+
+    /* learning path */
+    .path-steps{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+    .step{background:rgba(255,255,255,0.02);border-radius:8px;padding:8px;border:1px solid rgba(255,255,255,0.03)}
+
+    /* footer small */
+    .hint{margin-top:10px;font-size:13px;opacity:0.8}
+  </style>
+</head>
+
+<body>
+<canvas id="stars"></canvas>
+
+<div class="wrap">
+  <header>
+    <div class="left">
+      <a class="back-neon" href="Dash.html">← Back</a>
+      <div>
+        <div class="brand">Career <span style="background:linear-gradient(90deg,var(--accent1),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent">Predictor</span></div>
+        <div class="subtitle">Enter skills — Get best-fit career fields & roadmap</div>
+      </div>
+    </div>
+    <div class="right">
+      <div class="subtitle">AI-ish suggestions • Instant • Non-binding</div>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- LEFT: inputs -->
+    <div>
+      <div class="panel">
+        <div class="section-title">1. Choose your skills</div>
+        <div class="small">Click to select skills you already know (multiple allowed)</div>
+        <div id="skillsChips" class="chips" style="margin-top:12px"></div>
+
+        <div style="height:12px"></div>
+
+        <div class="section-title">2. Your interests</div>
+        <div class="chips" id="interestsChips" style="margin-top:8px"></div>
+
+        <div style="height:12px"></div>
+
+        <div class="section-title">3. Experience level</div>
+        <select id="expSelect" class="select" style="width:220px;margin-top:8px">
+          <option value="beginner">Beginner</option>
+          <option value="intermediate">Intermediate</option>
+          <option value="advanced">Advanced</option>
+        </select>
+
+        <div style="height:14px"></div>
+
+        <div class="controls">
+          <input id="otherInput" class="input" placeholder="Other skill (type & press Enter)" style="flex:1">
+          <button id="predictBtn" class="predict-btn">Predict My Career →</button>
+          <button id="clearBtn" class="select">Clear</button>
+        </div>
+
+        <div class="hint">Pro tip: select 4–8 skills for best results.</div>
+      </div>
+
+      <div style="height:16px"></div>
+
+      <div class="panel">
+        <div class="section-title">Example sets (quick)</div>
+        <div class="chips" style="margin-top:10px">
+          <div class="chip example" data-set="web">HTML, CSS, JS, React</div>
+          <div class="chip example" data-set="data">Python, SQL, Pandas, PowerBI</div>
+          <div class="chip example" data-set="embedded">C, Embedded C, Arduino, Sensors</div>
+          <div class="chip example" data-set="ml">Python, ML, NumPy, Pandas</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: results -->
+    <div class="result-panel">
+      <div class="result-card">
+        <div class="section-title">Predicted Careers</div>
+        <div class="small">Top matches based on your selected skills & interests</div>
+
+        <div id="resultArea" style="margin-top:12px">
+          <div class="pill">No prediction yet</div>
+          <div class="hint" style="margin-top:8px">Fill skills & click Predict My Career →</div>
+        </div>
+      </div>
+
+      <div style="height:12px"></div>
+
+      <div class="result-card" id="detailsCard" style="display:none;margin-top:12px">
+        <div class="section-title">Details & Roadmap</div>
+        <div id="detailsContent"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* starfield */
+const cvs=document.getElementById('stars'),ctx=cvs.getContext('2d');
+function rsz(){cvs.width=innerWidth;cvs.height=innerHeight;}rsz();addEventListener('resize',rsz);
+(function s(){ctx.clearRect(0,0,cvs.width,cvs.height);for(let i=0;i<160;i++){ctx.fillStyle="rgba(255,255,255,"+Math.random()*0.6+")";ctx.fillRect(Math.random()*cvs.width,Math.random()*cvs.height,1,1)}requestAnimationFrame(s)})();
+
+/* ---------- dataset for skills -> careers mapping ---------- */
+/* simplified canonical skills list used for chip rendering and scoring */
+const ALL_SKILLS = [
+  "Python","SQL","Pandas","NumPy","Machine Learning","Deep Learning","Power BI","Tableau","Excel",
+  "HTML","CSS","JavaScript","React","NodeJS","Express","MongoDB","Django",
+  "C","C++","Embedded C","Arduino","Microcontrollers","Sensors","RTOS",
+  "Linux","Docker","Kubernetes","AWS","CI/CD","DevOps",
+  "Data Structures","Algorithms","Git","System Design",
+  "UI/UX","Figma","Design",
+  "Networking","Cybersecurity","PLC","MATLAB"
+];
+
+/* interests */
+const INTERESTS = ["Web Development","Data Science","AI/ML","Embedded/IoT","Cloud/DevOps","Design","Cybersecurity","Research"];
+
+/* career buckets with required core skills (for simple scoring) */
+const CAREERS = [
+  {key:"frontend", title:"Frontend Developer", core:["HTML","CSS","JavaScript","React"], extras:["UI/UX","Figma"], desc:"Build user interfaces and web apps."},
+  {key:"fullstack", title:"Full-Stack Developer", core:["HTML","CSS","JavaScript","NodeJS","React"], extras:["SQL","MongoDB","Git"], desc:"Frontend + Backend web development."},
+  {key:"data_analyst", title:"Data Analyst", core:["Excel","SQL","Power BI","Pandas"], extras:["Tableau","Python"], desc:"Analyze data and build dashboards."},
+  {key:"data_scientist", title:"Data Scientist", core:["Python","Pandas","NumPy","Machine Learning"], extras:["SQL","Power BI"], desc:"Build ML models and analyze data."},
+  {key:"ml_engineer", title:"Machine Learning Engineer", core:["Python","Machine Learning","Deep Learning","NumPy"], extras:["Git","System Design"], desc:"Productionize ML systems."},
+  {key:"devops", title:"DevOps / Cloud Engineer", core:["Linux","Docker","Kubernetes","AWS"], extras:["CI/CD","Git"], desc:"Deploy & maintain cloud infra."},
+  {key:"embedded", title:"Embedded Systems Engineer", core:["C","Embedded C","Microcontrollers","RTOS"], extras:["Arduino","Sensors"], desc:"Work on microcontroller based products."},
+  {key:"cybersec", title:"Cybersecurity Specialist", core:["Networking","Linux","Cybersecurity"], extras:["Python"], desc:"Protect systems and networks."},
+  {key:"product", title:"Product Designer / UI-UX", core:["UI/UX","Figma","Design"], extras:["HTML","CSS"], desc:"Design user experiences and interfaces."},
+  {key:"system", title:"System Engineer / Backend", core:["Linux","SQL","System Design","Git"], extras:["NodeJS","Python"], desc:"Backend, infra and system design roles."}
+];
+
+/* small helper: ensure skill label formatting */
+function normalize(s){ return s.trim(); }
+
+/* render chips */
+const skillsChips = document.getElementById('skillsChips');
+const interestsChips = document.getElementById('interestsChips');
+
+ALL_SKILLS.forEach(k=>{
+  const d = document.createElement('div');
+  d.className='chip';
+  d.textContent = k;
+  d.dataset.skill = k;
+  d.addEventListener('click', ()=>{ d.classList.toggle('selected'); });
+  skillsChips.appendChild(d);
+});
+
+INTERESTS.forEach(i=>{
+  const d = document.createElement('div');
+  d.className='chip';
+  d.textContent = i;
+  d.dataset.int = i;
+  d.addEventListener('click', ()=> d.classList.toggle('selected'));
+  interestsChips.appendChild(d);
+});
+
+/* example sets quick fill */
+document.querySelectorAll('.example').forEach(ex=>{
+  ex.addEventListener('click', ()=>{
+    // clear existing selection then add example
+    document.querySelectorAll('#skillsChips .chip').forEach(c=>c.classList.remove('selected'));
+    const s = ex.dataset.set;
+    if(s==='web'){
+      selectSkills(["HTML","CSS","JavaScript","React"]);
+    } else if(s==='data'){
+      selectSkills(["Python","SQL","Pandas","Power BI"]);
+    } else if(s==='embedded'){
+      selectSkills(["C","Embedded C","Arduino","Sensors"]);
+    } else if(s==='ml'){
+      selectSkills(["Python","Machine Learning","NumPy","Pandas"]);
+    }
+    applyFiltersUI();
+  });
+});
+
+function selectSkills(list){
+  list.forEach(skill=>{
+    const node = Array.from(document.querySelectorAll('#skillsChips .chip')).find(c=>c.dataset.skill===skill);
+    if(node) node.classList.add('selected');
+  });
+}
+
+/* read selected skills and interests */
+function getSelectedSkills(){
+  return Array.from(document.querySelectorAll('#skillsChips .chip.selected')).map(n=>n.dataset.skill);
+}
+function getSelectedInterests(){
+  return Array.from(document.querySelectorAll('#interestsChips .chip.selected')).map(n=>n.dataset.int);
+}
+
+/* add 'other' skill input */
+const otherInput = document.getElementById('otherInput');
+otherInput.addEventListener('keydown', (e)=>{
+  if(e.key === 'Enter'){
+    const v = otherInput.value.trim();
+    if(v){
+      // create chip and select it
+      const d = document.createElement('div');
+      d.className='chip selected';
+      d.textContent = v;
+      d.dataset.skill = v;
+      d.addEventListener('click', ()=> d.classList.toggle('selected'));
+      skillsChips.appendChild(d);
+      otherInput.value='';
+    }
+  }
+});
+
+/* clear */
+document.getElementById('clearBtn').addEventListener('click', ()=>{
+  document.querySelectorAll('#skillsChips .chip').forEach(c=>c.classList.remove('selected'));
+  document.querySelectorAll('#interestsChips .chip').forEach(c=>c.classList.remove('selected'));
+  document.getElementById('expSelect').value='beginner';
+  document.getElementById('resultArea').innerHTML = '<div class="pill">No prediction yet</div><div class="hint" style="margin-top:8px">Fill skills & click Predict My Career →</div>';
+  document.getElementById('detailsCard').style.display='none';
+});
+
+/* PREDICTION LOGIC */
+function predictCareer(){
+  const selectedSkills = getSelectedSkills();
+  const selectedInterests = getSelectedInterests();
+  const experience = document.getElementById('expSelect').value;
+
+  if(selectedSkills.length === 0){
+    alert('ದಯವಿಟ್ಟು ಕನಿಷ್ಠ 1-2 ಸ್ಕಿಲ್ ಆಯ್ಕೆ ಮಾಡಿ (ಉದಾ: Python, HTML).');
+    return;
+  }
+
+  // scoring: for each career, +3 for core match, +1 for extras, +2 for related interest hit
+  const scores = CAREERS.map(c=>{
+    let score = 0;
+    const matchedCore = [], matchedExtra = [], missing = [];
+    c.core.forEach(sk=>{
+      if(selectedSkills.includes(sk)) { score += 3; matchedCore.push(sk); } else missing.push(sk);
+    });
+    (c.extras||[]).forEach(sk=>{
+      if(selectedSkills.includes(sk)) { score += 1; matchedExtra.push(sk); }
+    });
+    // interest boost
+    selectedInterests.forEach(int=>{
+      // crude mapping
+      if((int==="Web Development" && (c.key==="frontend" || c.key==="fullstack")) ||
+         (int==="Data Science" && (c.key==="data_scientist" || c.key==="data_analyst")) ||
+         (int==="AI/ML" && (c.key==="ml_engineer" || c.key==="data_scientist")) ||
+         (int==="Embedded/IoT" && (c.key==="embedded")) ||
+         (int==="Cloud/DevOps" && (c.key==="devops")) ||
+         (int==="Cybersecurity" && (c.key==="cybersec")) ||
+         (int==="Design" && (c.key==="product")) ){
+           score += 2;
+      }
+    });
+
+    // experience adjustment (simple)
+    if(experience === 'beginner') score += 0;
+    if(experience === 'intermediate') score += 1;
+    if(experience === 'advanced') score += 2;
+
+    return { career: c, score, matchedCore, matchedExtra, missing };
+  });
+
+  // sort by score desc
+  scores.sort((a,b)=>b.score - a.score);
+
+  // prepare result UI
+  renderResults(scores, selectedSkills);
+}
+
+/* render results */
+function renderResults(scores, selectedSkills){
+  const top = scores.slice(0,5);
+  const area = document.getElementById('resultArea');
+  area.innerHTML = '';
+
+  top.forEach((s, idx)=>{
+    const perc = Math.max(10, Math.min(95, Math.round((s.score/ ( (s.career.core.length*3)+4))*100 )));
+    const item = document.createElement('div');
+    item.className = 'career-item';
+    item.innerHTML = `
+      <div class="career-rank">${idx+1}</div>
+      <div class="career-body">
+        <div style="display:flex;gap:10px;align-items:center">
+          <div style="font-weight:900">${s.career.title}</div>
+          <div class="badge">${perc}% fit</div>
+        </div>
+        <div class="small" style="margin-top:6px">${s.career.desc}</div>
+        <div class="small" style="margin-top:8px"><strong>Why:</strong> ${explainWhy(s, selectedSkills)}</div>
+        <div class="small" style="margin-top:8px"><strong>Missing core skills:</strong>
+          <div class="missing-list">${s.missing.map(m=>`<div class="chip">${m}</div>`).join('')}</div>
+        </div>
+        <div style="margin-top:8px">
+          <button class="chip" onclick="showDetails('${s.career.key}')">See roadmap & resources</button>
+        </div>
+      </div>
+    `;
+    area.appendChild(item);
+  });
+
+  // show details panel for top1 by default
+  document.getElementById('detailsCard').style.display='block';
+  showDetails(top[0].career.key);
+}
+
+/* explain reason string */
+function explainWhy(s, selected){
+  const matched = s.matchedCore.concat(s.matchedExtra);
+  if(matched.length===0) return "Based on your selected skills there is a partial match.";
+  return `Matched skills: ${matched.join(', ')}.`;
+}
+
+/* show details for given career key */
+function showDetails(key){
+  const c = CAREERS.find(x=>x.key===key);
+  const details = document.getElementById('detailsContent');
+  if(!c) { details.innerHTML = '<div class="small">No info.</div>'; return; }
+
+  // recommend courses/videos (we will propose generic resources based on career)
+  const resources = recommendResourcesForCareer(c.key);
+
+  details.innerHTML = `
+    <div style="font-weight:900;margin-bottom:6px">${c.title}</div>
+    <div class="small">Overview: ${c.desc}</div>
+
+    <div style="margin-top:10px;font-weight:800">Required Skills</div>
+    <div style="margin-top:6px">${c.core.map(x=>`<span class="pill">${x}</span>`).join('')}</div>
+
+    <div style="margin-top:10px;font-weight:800">Suggested learning path</div>
+    <div class="path-steps">
+      ${generatePath(c.key).map((p,i)=>`<div class="step"><strong>Step ${i+1}:</strong> ${p}</div>`).join('')}
+    </div>
+
+    <div style="margin-top:10px;font-weight:800">Top Resources (Videos & Courses)</div>
+    <div style="margin-top:8px">${resources.map(r=>`<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
+       <div style="width:86px;height:48px;background:#111;border-radius:8px;display:grid;place-items:center;color:#fff;font-weight:800">${r.type}</div>
+       <div style="flex:1">
+         <div style="font-weight:800">${r.title}</div>
+         <div class="small">${r.note}</div>
+       </div>
+       <div><button class="select" onclick="window.open('${r.link}','_blank')">Open</button></div>
+    </div>`).join('')}</div>
+  `;
+}
+
+/* simple recommend resources */
+function recommendResourcesForCareer(key){
+  const common = [];
+  if(key==='frontend'){
+    common.push({type:'YT',title:'React Crash Course',note:'FreeCodeCamp / YouTube',link:'https://www.youtube.com/watch?v=Ke90Tje7VS0'});
+    common.push({type:'Course',title:'freeCodeCamp Frontend Libraries',note:'Practice React & JS',link:'https://www.freecodecamp.org/'});
+  } else if(key==='fullstack'){
+    common.push({type:'YT',title:'MERN Full Course',note:'Build fullstack apps',link:'https://www.youtube.com/watch?v=7CqJlxBYj-M'});
+    common.push({type:'Course',title:'Node/React course',note:'Project based',link:'https://www.udemy.com/'});
+  } else if(key==='data_analyst'){
+    common.push({type:'YT',title:'SQL & Power BI Tutorials',note:'Beginner to intermediate',link:'https://www.youtube.com/'});
+    common.push({type:'Course',title:'Coursera Data Analyst',note:'Specialization',link:'https://www.coursera.org/'});
+  } else if(key==='data_scientist' || key==='ml_engineer'){
+    common.push({type:'YT',title:'Machine Learning by Andrew Ng (Intro)',note:'Must watch',link:'https://www.youtube.com/watch?v=GwIo3gDZCVQ'});
+    common.push({type:'Course',title:'Andrew Ng - Coursera',note:'ML foundations',link:'https://www.coursera.org/learn/machine-learning'});
+  } else if(key==='devops'){
+    common.push({type:'YT',title:'Docker & Kubernetes Crash Course',note:'Deploy apps',link:'https://www.youtube.com/watch?v=YFl2mCHdv24'});
+    common.push({type:'Course',title:'AWS Cloud Practitioner',note:'Cloud basics',link:'https://www.aws.training/'});
+  } else if(key==='embedded'){
+    common.push({type:'YT',title:'Embedded Systems Intro',note:'Microcontroller basics',link:'https://www.youtube.com/watch?v=qVQv1q6QvWg'});
+    common.push({type:'Course',title:'Coursera Embedded Systems',note:'Specialization',link:'https://www.coursera.org/'});
+  } else if(key==='cybersec'){
+    common.push({type:'YT',title:'Cybersecurity Basics',note:'Networks & protection',link:'https://www.youtube.com/watch?v=U7EPh8L0v4A'});
+    common.push({type:'Course',title:'Intro to Cybersecurity',note:'Coursera',link:'https://www.coursera.org/'});
+  } else if(key==='product'){
+    common.push({type:'YT',title:'Design Thinking & Figma',note:'UI/UX basics',link:'https://www.youtube.com/watch?v=FTFaQWZBqQ8'});
+    common.push({type:'Course',title:'Design Courses',note:'Interaction design',link:'https://www.interaction-design.org/'});
+  } else if(key==='system'){
+    common.push({type:'YT',title:'System Design Intro',note:'Large scale systems',link:'https://www.youtube.com/watch?v=xpDnVSmNFX0'});
+    common.push({type:'Course',title:'System Design Courses',note:'Interview prep',link:'https://educative.io/'});
+  }
+  return common;
+}
+
+/* simple learning path generator */
+function generatePath(key){
+  if(key==='frontend') return ["Learn HTML & CSS basics","Master JavaScript (ES6+)","Learn React and build UI projects","Deploy 2 projects & prepare portfolio"];
+  if(key==='fullstack') return ["HTML/CSS/JS basics","Backend basics (Node/Express)","Database (SQL/MongoDB)","Build fullstack projects & deploy"];
+  if(key==='data_analyst') return ["Excel & SQL fundamentals","Learn Python + Pandas","PowerBI/Tableau dashboards","Mini analytics project"];
+  if(key==='data_scientist') return ["Strong Python & Math basics","Pandas & EDA","ML models & scikit-learn","End-to-end ML project"];
+  if(key==='ml_engineer') return ["Math & Python proficiency","ML algorithms & frameworks","Deep learning basics","Deploy ML models"];
+  if(key==='devops') return ["Linux & Shell basics","Docker & Containers","Kubernetes & CI/CD","Cloud (AWS) deploy"];
+  if(key==='embedded') return ["C programming basics","Microcontroller & Arduino","Sensor interfacing & RTOS","Embedded project & PCB"];
+  if(key==='cybersec') return ["Networking fundamentals","Linux & scripting","Security basics (OWASP)","Capture-the-flag & practice"];
+  if(key==='product') return ["Design basics & Figma","Wireframing & prototyping","User testing","Create case studies"];
+  if(key==='system') return ["Algorithms & OS basics","System design fundamentals","Distributed systems","Large scale design projects"];
+  return ["Start with basics","Practice projects","Build portfolio"];
+}
+
+/* attach predict button */
+document.getElementById('predictBtn').addEventListener('click', predictCareer);
+
+/* when clicking resource 'See roadmap' call showDetails */
+window.showDetails = function(key){ showDetailsForKey(key); }
+
+/* show details panel within result area (reuse showDetails logic from skill page style) */
+function showDetailsForKey(key){
+  // reuse recommendResourcesForCareer & generatePath
+  const detailsCard = document.getElementById('detailsCard');
+  const detailsContent = document.getElementById('detailsContent');
+  const c = CAREERS.find(x=>x.key===key);
+  if(!c) return;
+  detailsContent.innerHTML = `
+    <div style="font-weight:900">${c.title}</div>
+    <div class="small" style="margin-bottom:8px">${c.desc}</div>
+    <div style="font-weight:800;margin-top:6px">Required: ${c.core.join(', ')}</div>
+    <div style="font-weight:800;margin-top:8px">Suggested Path:</div>
+    <div class="path-steps">${generatePath(c.key).map((p,i)=>`<div class="step"><strong>Step ${i+1}:</strong> ${p}</div>`).join('')}</div>
+    <div style="font-weight:800;margin-top:10px">Top Resources:</div>
+    <div style="margin-top:8px">${recommendResourcesForCareer(c.key).map(r=>`<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
+       <div style="width:86px;height:48px;background:#111;border-radius:8px;display:grid;place-items:center;color:#fff;font-weight:800">${r.type}</div>
+       <div style="flex:1"><div style="font-weight:800">${r.title}</div><div class="small">${r.note}</div></div>
+       <div><button class="select" onclick="window.open('${r.link}','_blank')">Open</button></div>
+    </div>`).join('')}</div>
+  `;
+  detailsCard.style.display='block';
+  // scroll to details
+  detailsCard.scrollIntoView({behavior:'smooth'});
+}
+
+/* initial: hide details */
+document.getElementById('detailsCard').style.display='none';
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Life Navigator — Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg1:#020317; --bg2:#071028;
+      --glass: rgba(255,255,255,0.04);
+      --muted: rgba(232,246,255,0.68);
+      --accent-a: #7be2ff;
+      --accent-b: #ff80d0;
+      --accent-c: #9b7bff;
+      --card-glow: rgba(123,92,255,0.12);
+      --card-radius: 16px;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;color: #e8f6ff;background: linear-gradient(180deg,var(--bg1),var(--bg2));-webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;}
+
+/* Canvas starfield sits behind everything */
+    #stars { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; display:block; }
+
+/* page wrap sits above canvas */
+    .wrap{position:relative;z-index:2;padding:32px 28px;max-width:1300px;margin:0 auto}
+
+/* header */
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+    .left-header{display:flex;align-items:center;gap:12px}
+    .back-neon{
+      display:inline-flex;align-items:center;gap:10px;padding:8px 16px;border-radius:12px;
+      background: linear-gradient(90deg,var(--accent-a),var(--accent-c));
+      color:#06121a;font-weight:800;text-decoration:none;box-shadow:0 8px 26px rgba(123,226,255,0.12), 0 0 30px rgba(155,123,255,0.06);transition:transform .16s;
+    }
+    .back-neon:hover{transform:translateY(-3px)}
+    .brand{font-weight:900;font-size:20px;letter-spacing:-0.02em}
+    .accent{background:linear-gradient(90deg,var(--accent-a),var(--accent-c));-webkit-background-clip:text;background-clip:text;color:transparent}
+    .tagline{opacity:0.85;font-size:14px}
+
+/* main hero */
+    h1{font-size:34px;margin:6px 0 6px;font-weight:900}
+    .sub{opacity:0.86;margin-bottom:12px;font-size:15px}
+
+/* grid */
+    .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:18px}
+    @media (max-width:1100px){ .grid{grid-template-columns:repeat(3,1fr)} }
+    @media (max-width:820px){ .grid{grid-template-columns:repeat(2,1fr)} }
+    @media (max-width:520px){ .grid{grid-template-columns:1fr} }
+
+/* card */
+    .card{
+      position:relative;overflow:hidden;padding:20px;border-radius:var(--card-radius);
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border: 1px solid rgba(255,255,255,0.06);backdrop-filter: blur(10px);
+      box-shadow: 0 12px 40px rgba(2,6,23,0.6);
+      cursor:pointer;transition:transform .28s cubic-bezier(.2,.9,.2,1), box-shadow .28s;
+      transform-origin:center; will-change:transform;
+    }
+    .card:hover{
+      transform: translateY(-12px) scale(1.02);
+      box-shadow: 0 30px 90px var(--card-glow);
+    }
+    .card .top{
+      display:flex;align-items:center;gap:12px;margin-bottom:8px;
+    }
+    .icon {
+      width:54px;height:54px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+      background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+      border:1px solid rgba(255,255,255,0.04);
+      box-shadow:0 8px 24px rgba(0,0,0,0.45);
+      flex:0 0 54px;
+    }
+    .icon svg{width:26px;height:26px;opacity:0.95;filter:drop-shadow(0 4px 12px rgba(0,0,0,0.4));}
+
+    .card h2{margin:0;font-size:18px;font-weight:800;background:linear-gradient(90deg,var(--accent-a),var(--accent-b));-webkit-background-clip:text;color:transparent}
+    .card p{margin:8px 0 0;font-size:13px;opacity:0.9;line-height:1.45}
+
+/* action button */
+    .open-btn{
+      margin-top:14px;padding:10px 14px;border-radius:10px;border:none;font-weight:800;cursor:pointer;
+      color:#04121b;background:linear-gradient(90deg,var(--accent-b),var(--accent-c));
+      box-shadow:0 12px 36px rgba(155,123,255,0.14);transition:transform .14s, box-shadow .14s;
+    }
+    .open-btn:active{transform:translateY(2px)}
+
+/* subtle animated glow line on card bottom */
+    .card::after{
+      content:"";position:absolute;left:-50%;bottom:-30%;width:200%;height:120px;
+      background: radial-gradient(450px 80px at 10% 20%, rgba(123,226,255,0.06), transparent 8%),
+                  radial-gradient(400px 80px at 90% 80%, rgba(155,123,255,0.04), transparent 8%);
+      transform:translateY(0) rotate(-3deg);pointer-events:none;opacity:0.9;
+    }
+
+/* footer */
+    footer{margin-top:22px;text-align:center;opacity:0.7;font-size:13px}
+
+/* floating sparkle (small animated star chip) */
+    .spark{
+      position:absolute;right:18px;top:12px;width:10px;height:10px;border-radius:50%;
+      background:linear-gradient(90deg,#fff,#ffd2ff);box-shadow:0 6px 18px rgba(255,210,255,0.12);opacity:0.95;
+      animation:twinkle 3s ease-in-out infinite;
+    }
+    @keyframes twinkle{0%,100%{transform:scale(.9);opacity:.6}50%{transform:scale(1.6);opacity:1}}
+
+/* helper micro-tilt — JS will set transform based on mouse pos */
+    .tilt { will-change: transform; }
+
+/* Tiny badge label */
+    .badge{display:inline-block;padding:6px 10px;border-radius:999px;background:linear-gradient(90deg,#ffffff10,#ffffff06);font-weight:700;font-size:12px;border:1px solid rgba(255,255,255,0.03)}
+
+  </style>
+</head>
+<body>
+
+  <canvas id="stars"></canvas>
+
+  <div class="wrap">
+    <header>
+      <div class="left-header">
+        <a class="back-neon" href="index.html">← Back</a>
+        <div>
+          <div class="brand">Life <span class="accent">Navigator</span></div>
+          <div class="tagline">Welcome Back, Explorer 🚀</div>
+        </div>
+      </div>
+
+      <div class="right-header">
+        <div class="badge">Powered by NeuroChamp</div>
+      </div>
+    </header>
+
+    <h1>Your <span class="accent">Dashboard</span></h1>
+    <p class="sub">Choose where to begin — AI will shape a plan, suggest skills, and guide your journey.</p>
+
+    <div class="grid" id="grid">
+      <!-- Roadmap Builder -->
+      <div class="card tilt" data-key="roadmap">
+        <div class="top">
+          <div class="icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5"><path d="M3 7h18M3 12h18M3 17h18"/></svg>
+          </div>
+          <div>
+            <h2>Roadmap Builder</h2>
+            <p>Year-wise & semester-wise roadmap for your goals.</p>
+          </div>
+        </div>
+        <button class="open-btn">Open</button>
+        <div class="spark" aria-hidden="true"></div>
+      </div>
+
+      <!-- Skill Navigator -->
+      <div class="card tilt" data-key="skills">
+        <div class="top">
+          <div class="icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5"><path d="M12 2v20M2 12h20"/></svg>
+          </div>
+          <div>
+            <h2>Skill Navigator</h2>
+            <p>Curated videos, courses, and structured practice paths.</p>
+          </div>
+        </div>
+        <button class="open-btn">Explore</button>
+      </div>
+
+      <!-- Career Predictor -->
+      <div class="card tilt" data-key="predictor">
+        <div class="top">
+          <div class="icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5"><path d="M3 3l18 18M21 3L3 21"/></svg>
+          </div>
+          <div>
+            <h2>Career Predictor</h2>
+            <p>AI suggests fields and roles matching your strengths.</p>
+          </div>
+        </div>
+        <button class="open-btn">Try Now</button>
+      </div>
+
+      <!-- Project Ideas -->
+      <div class="card tilt" data-key="projects">
+        <div class="top">
+          <div class="icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5"><path d="M12 2l4 7h6l-5 4 2 7-6-4-6 4 2-7-5-4h6z"/></svg>
+          </div>
+          <div>
+            <h2>Project Ideas</h2>
+            <p>Mini, major & innovative projects to build portfolio.</p>
+          </div>
+        </div>
+        <button class="open-btn">See Ideas</button>
+      </div>
+
+      <!-- Alumni Connect -->
+      <div class="card tilt" data-key="alumni">
+        <div class="top">
+          <div class="icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5"><path d="M16 11c1.657 0 3-1.343 3-3S17.657 5 16 5s-3 1.343-3 3 1.343 3 3 3zM8 11c1.657 0 3-1.343 3-3S9.657 5 8 5 5 6.343 5 8s1.343 3 3 3zM6 14c-2.33 0-4 1.343-4 3v1h16v-1c0-1.657-1.67-3-4-3H6z"/></svg>
+          </div>
+          <div>
+            <h2>Alumni Connect</h2>
+            <p>See alumni journeys, mentors and networking options.</p>
+          </div>
+        </div>
+        <button class="open-btn">View</button>
+      </div>
+
+      <!-- Mock Tests -->
+      <div class="card tilt" data-key="mock">
+        <div class="top">
+          <div class="icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </div>
+          <div>
+            <h2>Mock Tests</h2>
+            <p>Aptitude & technical mocks with AI review.</p>
+          </div>
+        </div>
+        <button class="open-btn">Start</button>
+      </div>
+
+      <!-- AI Chatbot -->
+      <div class="card tilt" data-key="chat">
+        <div class="top">
+          <div class="icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </div>
+          <div>
+            <h2>AI Chatbot</h2>
+            <p>Ask anything about careers, placements & skills.</p>
+          </div>
+        </div>
+        <button class="open-btn">Chat</button>
+      </div>
+
+      <!-- Feedback -->
+      <div class="card tilt" data-key="feedback">
+        <div class="top">
+          <div class="icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </div>
+          <div>
+            <h2>Feedback System</h2>
+            <p>Share suggestions to improve the platform.</p>
+          </div>
+        </div>
+        <button class="open-btn">Submit</button>
+      </div>
+
+      <!-- Interviews -->
+      <div class="card tilt" data-key="interviews">
+        <div class="top">
+          <div class="icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5"><path d="M21 16V8a2 2 0 0 0-2-2h-6l-2-3-2 3H5a2 2 0 0 0-2 2v8"/></svg>
+          </div>
+          <div>
+            <h2>Interviews</h2>
+            <p>Top engineers & alumni interview library.</p>
+          </div>
+        </div>
+        <button class="open-btn">Watch</button>
+      </div>
+
+      <!-- Motivational Zone -->
+      <div class="card tilt" data-key="motive">
+        <div class="top">
+          <div class="icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5"><path d="M12 2l3 7h7l-5.5 3.9L20 22l-8-5-8 5 3.5-9.1L2 9h7z"/></svg>
+          </div>
+          <div>
+            <h2>Motivational Zone</h2>
+            <p>Daily quotes, playlists & short inspiring videos.</p>
+          </div>
+        </div>
+        <button class="open-btn">Open</button>
+      </div>
+      <!-- Pomodoro Timer -->
+<div class="card tilt" data-key="pomodoro">
+  <div class="top">
+    <div class="icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5">
+        <circle cx="12" cy="12" r="9"/>
+        <path d="M12 6v6l4 2"/>
+      </svg>
+    </div>
+    <div>
+      <h2>Pomodoro Timer</h2>
+      <p>Focus timer with work and break sessions.</p>
+    </div>
+  </div>
+  <button class="open-btn">Start</button>
+</div>
+
+<!-- Micro Assistant -->
+<div class="card tilt" data-key="micro">
+  <div class="top">
+    <div class="icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5">
+        <path d="M12 2a4 4 0 0 1 4 4v6a4 4 0 0 1-8 0V6a4 4 0 0 1 4-4z"/>
+        <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+      </svg>
+    </div>
+    <div>
+      <h2>Micro Assistant</h2>
+      <p>Mini reminders and AI help for quick tasks.</p>
+    </div>
+  </div>
+  <button class="open-btn">Open</button>
+</div>
+
+<!-- Badges & Achievements -->
+<div class="card tilt" data-key="badges">
+  <div class="top">
+    <div class="icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5">
+        <path d="M12 2l3 7h7l-5 4 2 7-7-4-7 4 2-7-5-4h7z"/>
+      </svg>
+    </div>
+    <div>
+      <h2>Badges</h2>
+      <p>Your achievements and level progress.</p>
+    </div>
+  </div>
+  <button class="open-btn">View</button>
+</div>
+
+    </div> <!-- grid -->
+
+    <footer>© <span id="yr"></span> · Powered by <strong>NeuroChamp</strong></footer>
+  </div>
+
+  <script>
+/* ===== STARFIELD + NEBULA + RAYS ===== */
+const cvs = document.getElementById('stars'), ctx = cvs.getContext('2d');
+let W = cvs.width = innerWidth, H = cvs.height = innerHeight;
+addEventListener('resize', ()=> { W = cvs.width = innerWidth; H = cvs.height = innerHeight; initStars(); });
+
+let stars = [], nebula = [];
+function rand(min,max){ return Math.random()*(max-min)+min }
+function initStars(){
+  stars = [];
+  nebula = [
+    {x: W*0.12, y: H*0.18, r: rand(160,340), c: 'rgba(123,226,255,0.06)'},
+    {x: W*0.85, y: H*0.78, r: rand(200,420), c: 'rgba(155,123,255,0.04)'},
+    {x: W*0.5, y: H*0.45, r: rand(120,260), c: 'rgba(255,110,190,0.03)'}
+  ];
+  const cnt = Math.floor((W*H)/2800);
+  for(let i=0;i<cnt;i++){
+    stars.push({
+      x: rand(0,W), y: rand(0,H), r: rand(0.2,1.8), a: rand(0.03,0.95), vx: rand(-0.02,0.02), tw: Math.random()>0.92
+    });
+  }
+}
+initStars();
+
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  // background wash
+  const g = ctx.createLinearGradient(0,0,W,H);
+  g.addColorStop(0,'rgba(2,3,10,0.18)'); g.addColorStop(1,'rgba(5,8,18,0.48)');
+  ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+  // nebula blobs
+  nebula.forEach(n => {
+    const grad = ctx.createRadialGradient(n.x,n.y,0,n.x,n.y,n.r);
+    grad.addColorStop(0,n.c); grad.addColorStop(1,'transparent');
+    ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(n.x,n.y,n.r,0,Math.PI*2); ctx.fill();
+  });
+  // stars
+  stars.forEach(s=>{
+    s.x += s.vx;
+    if(s.x<0) s.x = W; if(s.x>W) s.x=0;
+    if(s.tw) s.a = 0.4 + 0.6*(0.5 + 0.5*Math.sin(Date.now()/350 + s.x));
+    ctx.globalAlpha = Math.max(0.02, Math.min(1, s.a));
+    ctx.fillStyle = 'white';
+    ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI*2); ctx.fill();
+    if(s.r>1.15){
+      ctx.globalAlpha = 0.06;
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r*4.8, 0, Math.PI*2); ctx.fill();
+    }
+  });
+  ctx.globalAlpha = 1;
+  requestAnimationFrame(draw);
+}
+draw();
+
+/* ===== RAY BACKGROUND using DOM for crisp animation ===== */
+(function makeRays(){
+  const wrap = document.createElement('div');
+  wrap.style.position='fixed'; wrap.style.left='50%'; wrap.style.top='50%';
+  wrap.style.transform='translate(-50%,-50%)'; wrap.style.width='720px'; wrap.style.height='720px';
+  wrap.style.zIndex='1'; wrap.style.pointerEvents='none'; wrap.style.mixBlendMode='screen';
+  wrap.style.opacity='0.55';
+  wrap.style.filter='blur(12px)';
+  const rays = document.createElement('div');
+  rays.style.width='100%'; rays.style.height='100%'; rays.style.background = 'conic-gradient(rgba(255,255,255,0.02), rgba(255,255,255,0.0))';
+  rays.style.borderRadius = '50%'; rays.style.animation = 'spinR 48s linear infinite reverse';
+  wrap.appendChild(rays);
+  document.body.appendChild(wrap);
+  const s = document.createElement('style'); s.textContent = '@keyframes spinR{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}'; document.head.appendChild(s);
+})();/* ===== FINAL, CLEAN, WORKING CARD & BUTTON HANDLER ===== */
+const cards = document.querySelectorAll(".card");
+
+cards.forEach(card => {
+  const key = card.dataset.key;
+
+  // When clicking entire card
+  card.addEventListener("click", () => {
+      openPage(key);
+  });
+
+  // When clicking the button inside card
+  const btn = card.querySelector(".open-btn");
+  if(btn){
+      btn.addEventListener("click", (e)=>{
+          e.stopPropagation();
+          openPage(key);
+      });
+  }
+});
+
+/* ===== MASTER PAGE ROUTER FUNCTION ===== */
+
+function openPage(key){
+  switch(key){
+
+      case "roadmap":
+          window.location.href = "roadmap.html";
+          break;
+
+      case "skills":
+          window.location.href = "Skill.html";   // Correct filename
+          break;
+
+      case "predictor":
+          window.location.href = "predictor.html";
+          break;
+
+      case "projects":
+          window.location.href = "projects.html";
+          break;
+
+      case "alumni":
+          window.location.href = "Alumini.html";
+          break;
+
+      case "mock":
+          window.location.href = "mock.html";
+          break;
+
+      case "chat":
+          window.location.href = "chatbot.html";
+          break;
+
+      case "feedback":
+          window.location.href = "feedbackl.html";
+          break;
+
+      case "interviews":
+          window.location.href = "interviews.html";
+          break;
+
+      case "motive":
+          window.location.href = "motivation.html";
+          break;
+          case "pomodoro":
+    window.location.href = "timer.html";
+    break;
+
+case "micro":
+    window.location.href = "micassistant.html";
+    break;
+
+case "badges":
+    window.location.href = "badge.html";
+    break;
+
+      default:
+          toast("Feature coming soon…");
+  }
+}
+
+
+  
+
+/* ===== SMALL TOAST NOTIFICATION ===== */
+function toast(txt){
+  const t = document.createElement('div');
+  t.textContent = txt;
+  t.style.position='fixed'; t.style.right='20px'; t.style.bottom='24px';
+  t.style.background='linear-gradient(90deg,#1b2030,#111623)'; t.style.padding='12px 16px';
+  t.style.borderRadius='12px'; t.style.boxShadow='0 10px 30px rgba(0,0,0,0.6)'; t.style.zIndex='9999';
+  t.style.fontWeight='700'; t.style.opacity='0'; t.style.transition='opacity .18s, transform .28s';
+  document.body.appendChild(t);
+  requestAnimationFrame(()=>{ t.style.opacity='1'; t.style.transform='translateY(-6px)'; });
+  setTimeout(()=>{ t.style.opacity='0'; t.style.transform='translateY(6px)'; setTimeout(()=>t.remove(),380); }, 1600);
+}
+
+/* ===== YEAR ===== */
+document.getElementById('yr').innerText = new Date().getFullYear();
+
+
+
+/* ===== optional: keyboard shortcut 'd' to open a demo panel ===== */
+addEventListener('keydown', e=>{ if(e.key==='d') toast('Demo panel — press cards to try.'); });
+
+
+</script>
+</body>
+</html>

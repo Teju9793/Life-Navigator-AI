@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Life Navigator — Roadmap Builder</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-1:#030315;
+    --bg-2:#071028;
+    --glass: rgba(255,255,255,0.03);
+    --muted: rgba(232,246,255,0.78);
+    --accent-a:#7be2ff;   /* blue */
+    --accent-b:#9b7bff;   /* purple */
+    --accent-c:#ff80d0;   /* pink */
+    --card-radius:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;color:#e8f6ff;background:linear-gradient(180deg,var(--bg-1),var(--bg-2));-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  /* starfield canvas */
+  #stars{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block}
+
+  /* fixed back button (top-left corner) - pink to blue radiant */
+  .back-fixed{
+    position:fixed;
+    left:18px;
+    top:18px;
+    z-index:9999;
+    display:inline-flex;
+    align-items:center;
+    gap:10px;
+    padding:10px 14px;
+    border-radius:12px;
+    text-decoration:none;
+    font-weight:900;
+    color:#04121a;
+    background: linear-gradient(90deg,var(--accent-c),var(--accent-a));
+    box-shadow: 0 18px 50px rgba(155, 92, 255, 0.18), 0 6px 20px rgba(0,0,0,0.5);
+    transform: translateZ(0);
+  }
+  .back-fixed:hover{ transform: translateY(-4px); }
+
+  /* subtle decorative cluster (right) */
+  .cluster{
+    position:fixed;right:6vw;top:10vh;width:320px;height:320px;pointer-events:none;z-index:1;mix-blend-mode:screen;
+  }
+  .planet{ position:absolute;border-radius:50%; box-shadow:0 20px 60px rgba(0,0,0,0.6), inset 0 -8px 14px rgba(0,0,0,0.24); transform-origin:center; }
+  .planet--large{width:96px;height:96px;left:58%;top:6%;background:linear-gradient(90deg,var(--accent-a),var(--accent-b));animation:rev 34s linear infinite}
+  .planet--mid{width:64px;height:64px;left:8%;top:54%;background:linear-gradient(90deg,#ffd36e,#ff914f);animation:rev 48s linear infinite}
+  .planet--small{width:40px;height:40px;left:44%;top:78%;background:linear-gradient(90deg,#b4ffd9,#9be7ff);animation:rev 22s linear infinite}
+  @keyframes rev{ from{ transform: rotate(0deg) } to{ transform: rotate(-360deg) } }
+
+  /* rays background */
+  .rays { position:fixed; left:6vw; bottom:6vh; width:420px; height:420px; border-radius:50%; z-index:0; opacity:0.06;
+    background: radial-gradient(closest-side, rgba(155,123,255,0.06), transparent 45%), conic-gradient(from 0deg, rgba(255,128,208,0.02), rgba(123,226,255,0.02));
+    pointer-events:none; }
+
+  /* page layout */
+  .page { position:relative; z-index:2; max-width:1200px; margin:28px auto; padding:20px; display:grid; grid-template-columns: 360px 1fr; gap:22px; }
+  @media (max-width:1000px){ .page{ grid-template-columns: 1fr; padding:14px } }
+
+  .card {
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius:var(--card-radius); padding:16px; border:1px solid rgba(255,255,255,0.04); backdrop-filter: blur(10px);
+    box-shadow: 0 18px 50px rgba(0,0,0,0.55);
+  }
+
+  .brand { font-weight:900; font-size:20px }
+  .brand .accent { background:linear-gradient(90deg,var(--accent-a),var(--accent-b)); -webkit-background-clip:text; color:transparent }
+
+  .muted { color:var(--muted); font-size:13px }
+
+  /* controls left */
+  .presets { display:flex; flex-direction:column; gap:10px; margin-top:10px }
+  .preset-chip {
+    display:flex; align-items:center; justify-content:space-between; gap:12px; cursor:pointer; padding:12px;
+    border-radius:12px; background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005)); border:1px solid rgba(255,255,255,0.03);
+    transition: transform .12s, box-shadow .12s, background .12s, color .12s;
+    color:var(--muted);
+  }
+  .preset-chip:hover{ transform:translateY(-6px); box-shadow:0 18px 50px rgba(123,92,255,0.08) }
+
+  /* active preset: white background and black text (as requested) */
+  .preset-chip.active, .preset-chip.active * { color:#06121a !important; }
+  .preset-chip.active { background:#ffffff; box-shadow:0 24px 60px rgba(12,18,30,0.12); border:1px solid rgba(0,0,0,0.06); }
+
+  .preset__title{ font-weight:800 }
+  .preset__badge { font-weight:800; padding:6px 8px; border-radius:10px; color:#06121a; font-size:13px }
+
+  /* select styling: make selection white with black text */
+  select {
+    -webkit-appearance: none; -moz-appearance: none; appearance: none;
+    padding:10px 12px; border-radius:10px; background:#ffffff; color:#06121a; border:1px solid rgba(0,0,0,0.08); font-weight:700;
+  }
+  /* style the option text (browser dependent) */
+  select option { background:#ffffff; color:#06121a; }
+
+  /* right area - roadmap */
+  .roadmap-header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .roadmap-title { font-weight:900; font-size:20px; display:flex; gap:12px; align-items:center; }
+  .overall { display:flex; align-items:center; gap:12px; color:var(--muted) }
+  .overall .bar { width:320px; height:12px; border-radius:999px; background:rgba(255,255,255,0.03); overflow:hidden; }
+  .overall .bar > i{ display:block; height:100%; width:0%; background: linear-gradient(90deg,var(--accent-a),var(--accent-c)); transition: width .6s ease; }
+
+  .grid { display:grid; grid-template-columns: repeat(4,1fr); gap:14px; margin-top:14px; }
+  @media (max-width:1100px){ .grid{ grid-template-columns:repeat(2,1fr) } }
+  @media (max-width:700px){ .grid{ grid-template-columns:1fr } }
+
+  .sem-card {
+    background: linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.006));
+    border-radius:12px; padding:12px; border:1px solid rgba(255,255,255,0.04); box-shadow:0 12px 36px rgba(0,0,0,0.55);
+    display:flex; flex-direction:column; gap:8px; transition: transform .18s;
+  }
+  .sem-card:hover{ transform:translateY(-8px) }
+
+  .sem-head { display:flex; align-items:center; justify-content:space-between; gap:8px }
+  .sem-title { font-weight:800 }
+
+  .task-list { display:flex; flex-direction:column; gap:8px; max-height:260px; overflow:auto; padding-right:6px }
+  .task { display:flex; gap:8px; align-items:flex-start; background:rgba(255,255,255,0.01); padding:8px; border-radius:10px; border:1px solid rgba(255,255,255,0.02); }
+  .task .desc { flex:1; font-size:14px; min-height:20px; color:inherit; }
+  .task .desc[contenteditable="true"]:focus{ outline:2px dashed rgba(123,226,255,0.12); border-radius:6px; padding:6px }
+  .task .t-actions { display:flex; flex-direction:column; gap:6px }
+  .mini-btn { background:transparent; border:none; color:var(--muted); cursor:pointer; font-weight:700 }
+
+  .sem-footer { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:8px }
+  .small-muted { color:var(--muted); font-size:13px }
+
+  .empty { text-align:center; padding:24px; border-radius:12px; border:1px dashed rgba(255,255,255,0.03); color:var(--muted) }
+
+  footer { text-align:center; color:var(--muted); margin-top:4px }
+
+  /* small responsive tweaks */
+  @media (max-width:520px){
+    .back-fixed{ left:10px; top:10px; padding:8px 10px }
+    .overall .bar{ width:180px }
+  }
+</style>
+</head>
+<body>
+
+<!-- fixed back button top-left -->
+<a class="back-fixed" href="Dash.html">← Back</a>
+
+<canvas id="stars"></canvas>
+
+<div class="cluster" aria-hidden="true">
+  <div class="planet planet--large"></div>
+  <div class="planet planet--mid"></div>
+  <div class="planet planet--small"></div>
+</div>
+
+<div class="rays" aria-hidden="true"></div>
+
+<div class="page">
+  <!-- LEFT column -->
+  <div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div class="brand">Life <span class="accent">Navigator</span></div>
+          <div class="muted" style="margin-top:6px">Elegant Roadmap Builder — Aesthetic & simple</div>
+        </div>
+        <!-- kept an in-card back for visual symmetry (but main fixed back is top-left) -->
+        <a class="back-fixed" style="position:static;padding:8px 10px;font-size:13px;box-shadow:none;background:linear-gradient(90deg,var(--accent-c),var(--accent-a));" href="journey.html">←</a>
+      </div>
+
+      <div style="margin-top:12px">
+        <label class="muted">Select Branch</label>
+        <select id="branch">
+          <option value="software">Software / CS</option>
+          <option value="electrical">Electrical</option>
+          <option value="mechanical">Mechanical</option>
+          <option value="civil">Civil</option>
+          <option value="chemical">Chemical</option>
+          <option value="bio">Biomedical</option>
+        </select>
+      </div>
+
+      <div style="margin-top:10px">
+        <label class="muted">Primary Goal</label>
+        <select id="goal">
+          <option value="internship">Internship</option>
+          <option value="placement">Placement</option>
+          <option value="projects">Projects & Portfolio</option>
+          <option value="research">Research / Higher Studies</option>
+        </select>
+      </div>
+
+      <div style="margin-top:14px">
+        <div class="muted" style="margin-bottom:8px">Presets</div>
+        <div class="presets" id="presets">
+          <div class="preset-chip" data-preset="webdev">
+            <div><div class="preset__title">Web Dev · Full-stack</div><div class="muted">Front → Back → Projects</div></div>
+            <div class="preset__badge" style="background:linear-gradient(90deg,var(--accent-a),var(--accent-b))">SOFT</div>
+          </div>
+
+          <div class="preset-chip" data-preset="iot">
+            <div><div class="preset__title">Electrical · IoT</div><div class="muted">Sensors → Embedded → Cloud</div></div>
+            <div class="preset__badge" style="background:linear-gradient(90deg,#ffd36e,#ff914f)">ELEC</div>
+          </div>
+
+          <div class="preset-chip" data-preset="mechanical">
+            <div><div class="preset__title">Mechanical · Automation</div><div class="muted">CAD → Control → Prototype</div></div>
+            <div class="preset__badge" style="background:linear-gradient(90deg,#9df5b8,#77d9ff)">MECH</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <button class="mini-btn" id="applyPreset" style="padding:10px 12px;background:linear-gradient(90deg,var(--accent-a),var(--accent-c));color:#06121a;border-radius:10px;font-weight:800">Apply Preset</button>
+        <button class="mini-btn" id="generate" style="padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.06)">Generate 8-sem</button>
+      </div>
+
+      <div style="margin-top:12px;display:flex;gap:8px">
+        <button class="mini-btn" id="save" style="background:linear-gradient(90deg,var(--accent-b),var(--accent-c));color:#06121a;border-radius:10px;padding:8px 10px">Save</button>
+        <button class="mini-btn" id="export" style="padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.06)">Export</button>
+        <button class="mini-btn" id="import" style="padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.06)">Import</button>
+        <button class="mini-btn" id="reset" style="padding:8px 10px;border-radius:10px;background:linear-gradient(90deg,#ffd36e,#ff914f);color:#06121a">Reset</button>
+      </div>
+
+      <div style="margin-top:12px" class="muted">Tip: Click a preset, then <strong>Apply Preset</strong>. Edit tasks inline and mark complete. Export or save when done.</div>
+    </div>
+  </div>
+
+  <!-- RIGHT: roadmap area -->
+  <div>
+    <div class="card">
+      <div class="roadmap-header">
+        <div class="roadmap-title">Roadmap Builder <span class="muted" style="font-weight:400;font-size:13px"> — editable 8-sem plan</span></div>
+        <div class="overall"><div class="muted">Overall</div><div class="bar"><i id="overall-fill"></i></div></div>
+      </div>
+
+      <div id="canvas-area" style="margin-top:12px">
+        <div id="empty-msg" class="empty">No roadmap yet — use presets or generate a blank 8-sem plan.</div>
+      </div>
+    </div>
+
+    <footer>© <span id="yr"></span> · Powered by <strong>NeuroChamp</strong></footer>
+  </div>
+</div>
+
+<script>
+/* ---------- starfield ---------- */
+const cvs = document.getElementById('stars'), ctx = cvs.getContext('2d');
+let W = cvs.width = innerWidth, H = cvs.height = innerHeight;
+addEventListener('resize', ()=> { W = cvs.width = innerWidth; H = cvs.height = innerHeight; initStars(); });
+let stars = [];
+function rand(min,max){ return Math.random()*(max-min)+min; }
+function initStars(){ stars=[]; const count = Math.floor((W*H)/10000); for(let i=0;i<count;i++) stars.push({ x:rand(0,W), y:rand(0,H), r:rand(0.25,1.8), a:rand(0.02,0.9), vx:rand(-0.02,0.02), tw:Math.random()>0.9 }); }
+initStars();
+function frame(){ ctx.clearRect(0,0,W,H); const g = ctx.createLinearGradient(0,0,W,H); g.addColorStop(0,'rgba(2,3,10,0.18)'); g.addColorStop(1,'rgba(6,9,22,0.45)'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H); for(const s of stars){ s.x += s.vx; if(s.x<0) s.x=W; if(s.x>W) s.x=0; if(s.tw) s.a = 0.3 + 0.6*(0.5 + 0.5*Math.sin(Date.now()/400 + s.x)); ctx.globalAlpha = Math.max(0.02, Math.min(1, s.a)); ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,Math.PI*2); ctx.fillStyle='white'; ctx.fill(); if(s.r>1.2){ ctx.globalAlpha = 0.06; ctx.beginPath(); ctx.arc(s.x,s.y,s.r*4,0,Math.PI*2); ctx.fill(); } } ctx.globalAlpha = 1; requestAnimationFrame(frame); }
+frame();
+
+/* ---------- presets & data ---------- */
+const PRESETS = {
+  webdev: {
+    name:'Web Dev — Full-stack', branch:'software', goal:'projects',
+    semesters:[
+      {title:'Y1 • S1', tasks:['Programming fundamentals (Python/JS)','HTML & CSS intro','Basic maths for CS']},
+      {title:'Y1 • S2', tasks:['Data structures intro','Responsive UI','Git basics']},
+      {title:'Y2 • S1', tasks:['JS & DOM deep-dive','Node.js basics','Mini project']},
+      {title:'Y2 • S2', tasks:['React fundamentals','REST APIs','Deploy small app']},
+      {title:'Y3 • S1', tasks:['Database design','DSA practice','Mid-size project']},
+      {title:'Y3 • S2', tasks:['System design intro','Internship apps','Interview basics']},
+      {title:'Y4 • S1', tasks:['Microservices basics','CI/CD','Portfolio polish']},
+      {title:'Y4 • S2', tasks:['Capstone product','Final interview prep','Career launch']},
+    ]
+  },
+  iot: {
+    name:'Electrical — IoT', branch:'electrical', goal:'projects',
+    semesters:[
+      {title:'Y1 • S1', tasks:['Circuits basics','Python / C intro','Workshop practice']},
+      {title:'Y1 • S2', tasks:['Digital logic','Sensors intro','Microcontroller basics']},
+      {title:'Y2 • S1', tasks:['Embedded systems','Analog signals','Breadboard projects']},
+      {title:'Y2 • S2', tasks:['ESP32 & MQTT','Data logging','Mini IoT project']},
+      {title:'Y3 • S1', tasks:['PCB basics','Power systems','Cloud integration']},
+      {title:'Y3 • S2', tasks:['RTOS intro','Edge analytics','Internship prep']},
+      {title:'Y4 • S1', tasks:['tinyML basics','Prototype validation','Testing']},
+      {title:'Y4 • S2', tasks:['Capstone deployment','Docs & Outreach','Career prep']},
+    ]
+  },
+  mechanical: {
+    name:'Mechanical — Automation', branch:'mechanical', goal:'projects',
+    semesters:[
+      {title:'Y1 • S1', tasks:['Engineering drawing','Mechanics I','Workshop basics']},
+      {title:'Y1 • S2', tasks:['Materials & manufacturing','2D CAD','Dynamics basics']},
+      {title:'Y2 • S1', tasks:['Solid modeling','Controls intro','Simulation basics']},
+      {title:'Y2 • S2', tasks:['Sensors & actuators','Mechatronics project','Fabrication']},
+      {title:'Y3 • S1', tasks:['Robotics intro','FEA basics','Internship prep']},
+      {title:'Y3 • S2', tasks:['Additive manufacturing','System integration','Project']},
+      {title:'Y4 • S1', tasks:['Optimization','Field testing','Capstone planning']},
+      {title:'Y4 • S2', tasks:['Build capstone','Testing & docs','Placement']},
+    ]
+  }
+};
+
+let roadmap = null;
+
+/* ---------- storage helpers ---------- */
+function uid(){ return 'id-'+Math.random().toString(36).slice(2,9); }
+function loadRoadmap(){ try{ const raw = localStorage.getItem('life_nav_roadmap'); return raw? JSON.parse(raw): null; }catch(e){ return null; } }
+function saveRoadmap(){ try{ localStorage.setItem('life_nav_roadmap', JSON.stringify(roadmap)); toast('Saved'); }catch(e){ console.error(e); } }
+function clearRoadmap(){ if(confirm('Clear saved roadmap?')){ roadmap = null; localStorage.removeItem('life_nav_roadmap'); render(); } }
+
+/* ---------- render ---------- */
+const canvasArea = document.getElementById('canvas-area');
+const emptyMsg = document.getElementById('empty-msg');
+const overallFill = document.getElementById('overall-fill');
+
+function calcOverallPercent(){
+  if(!roadmap) return 0;
+  let total=0, done=0;
+  roadmap.semesters.forEach(s=> (s.tasks||[]).forEach(t=>{ total++; if(t.done) done++; }));
+  return total? Math.round(done/total*100):0;
+}
+
+function render(){
+  canvasArea.innerHTML = '';
+  if(!roadmap || !roadmap.semesters || roadmap.semesters.length===0){
+    canvasArea.appendChild(emptyMsg); overallFill.style.width='0%'; return;
+  }
+
+  // header small card
+  const headerCard = document.createElement('div'); headerCard.className='card'; headerCard.style.marginBottom='10px';
+  headerCard.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center">
+    <div><div style="font-weight:900">${roadmap.title || 'Your Roadmap'}</div><div class="muted" style="margin-top:6px">${roadmap.branch.toUpperCase()} · ${roadmap.goal}</div></div>
+    <div style="text-align:right"><div class="muted">Updated</div><div class="muted">${roadmap.updated? new Date(roadmap.updated).toLocaleDateString():'-'}</div></div>
+  </div>`;
+  canvasArea.appendChild(headerCard);
+
+  // grid of semesters
+  const grid = document.createElement('div'); grid.className = 'grid';
+  roadmap.semesters.forEach((sem, sidx) => {
+    const sc = document.createElement('div'); sc.className='sem-card';
+    const head = document.createElement('div'); head.className='sem-head';
+    const title = document.createElement('div'); title.className='sem-title'; title.textContent = sem.title || `Sem ${sidx+1}`;
+    const tools = document.createElement('div');
+    const addT = document.createElement('button'); addT.className='mini-btn'; addT.textContent='+ Task'; addT.addEventListener('click', ()=> addTask(sidx));
+    const dup = document.createElement('button'); dup.className='mini-btn'; dup.textContent='Duplicate'; dup.addEventListener('click', ()=> duplicateSemester(sidx));
+    const remove = document.createElement('button'); remove.className='mini-btn'; remove.textContent='Remove'; remove.addEventListener('click', ()=> { if(confirm('Remove semester?')){ roadmap.semesters.splice(sidx,1); roadmap.updated = Date.now(); saveRoadmap(); render(); }});
+    tools.appendChild(addT); tools.appendChild(dup); tools.appendChild(remove);
+    head.appendChild(title); head.appendChild(tools); sc.appendChild(head);
+
+    const tlist = document.createElement('div'); tlist.className='task-list';
+    (sem.tasks||[]).forEach((task, tidx) => {
+      const t = document.createElement('div'); t.className='task';
+      const cb = document.createElement('input'); cb.type='checkbox'; cb.checked = !!task.done;
+      cb.addEventListener('change', ()=> { roadmap.semesters[sidx].tasks[tidx].done = cb.checked; roadmap.updated = Date.now(); saveRoadmap(); updateProgress(); });
+
+      const desc = document.createElement('div'); desc.className='desc'; desc.contentEditable = true; desc.innerText = task.text || 'New task';
+      desc.addEventListener('blur', ()=> { roadmap.semesters[sidx].tasks[tidx].text = desc.innerText.trim() || 'Untitled'; roadmap.updated = Date.now(); saveRoadmap(); });
+
+      const ta = document.createElement('div'); ta.className='t-actions';
+      const up = document.createElement('button'); up.className='mini-btn'; up.textContent='↑'; up.addEventListener('click', ()=> moveTask(sidx,tidx,-1));
+      const down = document.createElement('button'); down.className='mini-btn'; down.textContent='↓'; down.addEventListener('click', ()=> moveTask(sidx,tidx,1));
+      const del = document.createElement('button'); del.className='mini-btn'; del.textContent='✕'; del.addEventListener('click', ()=> { if(confirm('Delete task?')){ roadmap.semesters[sidx].tasks.splice(tidx,1); roadmap.updated = Date.now(); saveRoadmap(); render(); }});
+      ta.appendChild(up); ta.appendChild(down); ta.appendChild(del);
+
+      t.appendChild(cb); t.appendChild(desc); t.appendChild(ta); tlist.appendChild(t);
+    });
+
+    sc.appendChild(tlist);
+
+    const footer = document.createElement('div'); footer.className='sem-footer';
+    const tcount = (sem.tasks||[]).length; const done = (sem.tasks||[]).filter(x=>x.done).length;
+    const percent = tcount? Math.round(done/tcount*100):0;
+    footer.innerHTML = `<div class="small-muted">${tcount} tasks • ${percent}% done</div>`;
+    const addBtn = document.createElement('div'); addBtn.appendChild(document.createElement('button')); addBtn.querySelector('button').className='mini-btn'; addBtn.querySelector('button').textContent = '+ Add';
+    addBtn.querySelector('button').addEventListener('click', ()=> addTask(sidx));
+    footer.appendChild(addBtn);
+    sc.appendChild(footer);
+
+    grid.appendChild(sc);
+  });
+
+  canvasArea.appendChild(grid);
+
+  // add-sem button
+  const addRow = document.createElement('div'); addRow.style.marginTop='12px';
+  const addSem = document.createElement('button'); addSem.className='mini-btn'; addSem.textContent = '+ Add Semester'; addSem.style.padding='10px 12px'; addSem.style.borderRadius='10px';
+  addSem.addEventListener('click', ()=> { roadmap.semesters.push({ title:`Y${Math.floor(roadmap.semesters.length/2)+1} • S${(roadmap.semesters.length%2)+1}`, tasks:[]}); roadmap.updated = Date.now(); saveRoadmap(); render(); });
+  addRow.appendChild(addSem); canvasArea.appendChild(addRow);
+
+  updateProgress();
+}
+
+function updateProgress(){ const pct = calcOverallPercent(); overallFill.style.width = pct + '%'; }
+
+/* ---------- small actions ---------- */
+function addTask(semIdx){ roadmap.semesters[semIdx].tasks = roadmap.semesters[semIdx].tasks || []; roadmap.semesters[semIdx].tasks.push({ text:'New task', done:false }); roadmap.updated = Date.now(); saveRoadmap(); render(); }
+function moveTask(sidx, tidx, dir){ const tasks = roadmap.semesters[sidx].tasks; const n = tidx + dir; if(n<0||n>=tasks.length) return; const tmp = tasks[n]; tasks[n]=tasks[tidx]; tasks[tidx] = tmp; roadmap.updated = Date.now(); saveRoadmap(); render(); }
+function duplicateSemester(idx){ const copy = JSON.parse(JSON.stringify(roadmap.semesters[idx] || { title:`Sem ${(idx+1)}`, tasks:[] })); roadmap.semesters.splice(idx+1,0,copy); roadmap.updated = Date.now(); saveRoadmap(); render(); }
+
+/* ---------- UI wiring ---------- */
+const branchSel = document.getElementById('branch');
+const goalSel = document.getElementById('goal');
+const presetsEl = document.getElementById('presets');
+let selectedPreset = null;
+
+presetsEl.querySelectorAll('.preset-chip').forEach(el=>{
+  el.addEventListener('click', ()=> {
+    presetsEl.querySelectorAll('.preset-chip').forEach(x=> x.classList.remove('active'));
+    el.classList.add('active');
+    selectedPreset = el.getAttribute('data-preset');
+    if(selectedPreset==='webdev') branchSel.value='software';
+    if(selectedPreset==='iot') branchSel.value='electrical';
+    if(selectedPreset==='mechanical') branchSel.value='mechanical';
+  });
+});
+
+document.getElementById('applyPreset').addEventListener('click', ()=>{
+  if(!selectedPreset) { alert('Pick a preset first'); return; }
+  const p = PRESETS[selectedPreset];
+  roadmap = { title: p.name || 'Roadmap', branch: p.branch || branchSel.value, goal: p.goal || goalSel.value, semesters: p.semesters.map(s=>({ title:s.title, tasks: s.tasks.map(t=>({ text:t, done:false })) })), created:Date.now(), updated:Date.now() };
+  saveRoadmap(); render();
+});
+document.getElementById('generate').addEventListener('click', ()=>{
+  const sems = []; for(let i=0;i<8;i++) sems.push({ title:`Y${Math.floor(i/2)+1} • S${(i%2)+1}`, tasks:[] });
+  roadmap = { title:'Custom Roadmap', branch: branchSel.value, goal: goalSel.value, semesters: sems, created:Date.now(), updated:Date.now() };
+  saveRoadmap(); render();
+});
+document.getElementById('save').addEventListener('click', ()=> { if(!roadmap) return alert('Nothing to save'); roadmap.updated = Date.now(); saveRoadmap(); });
+document.getElementById('reset').addEventListener('click', ()=> clearRoadmap());
+document.getElementById('export').addEventListener('click', ()=> { if(!roadmap) return alert('Nothing to export'); const blob = new Blob([JSON.stringify(roadmap,null,2)], { type:'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'life-navigator-roadmap.json'; document.body.appendChild(a); a.click(); a.remove(); });
+document.getElementById('import').addEventListener('click', ()=> { const inp = document.createElement('input'); inp.type='file'; inp.accept='.json'; inp.addEventListener('change', e=>{ const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=ev=>{ try{ const obj = JSON.parse(ev.target.result); if(!obj.semesters||!Array.isArray(obj.semesters)) return alert('Invalid roadmap file'); roadmap = obj; roadmap.updated = Date.now(); saveRoadmap(); render(); toast('Imported'); }catch(err){ alert('Could not import file'); } }; r.readAsText(f); }); inp.click(); });
+
+/* ---------- load saved ---------- */
+roadmap = loadRoadmap();
+if(roadmap) render();
+
+/* ---------- helpers ---------- */
+function loadRoadmap(){ try{ const raw = localStorage.getItem('life_nav_roadmap'); return raw? JSON.parse(raw): null; }catch(e){ return null; } }
+function toast(txt){ const n = document.createElement('div'); n.textContent = txt; n.style.position='fixed'; n.style.right='18px'; n.style.bottom='22px'; n.style.background='linear-gradient(90deg,#0f1722,#151826)'; n.style.padding='10px 14px'; n.style.borderRadius='10px'; n.style.zIndex=99999; n.style.color='#e8f6ff'; n.style.boxShadow='0 16px 40px rgba(0,0,0,0.6)'; document.body.appendChild(n); setTimeout(()=> n.remove(),1400); }
+document.getElementById('yr').innerText = new Date().getFullYear();
+
+/* keyboard hint: G generates blank */
+addEventListener('keydown', e=> { if(e.key === 'g') document.getElementById('generate').click(); });
+</script>
+</body>
+</html>

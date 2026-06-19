@@ -1,0 +1,181 @@
+[debug] [2025-12-12T12:18:23.652Z] ----------------------------------------------------------------------
+[debug] [2025-12-12T12:18:23.666Z] Command:       /data/data/com.termux/files/usr/bin/node /data/data/com.termux/files/usr/bin/firebase init
+[debug] [2025-12-12T12:18:23.667Z] CLI Version:   15.0.0
+[debug] [2025-12-12T12:18:23.668Z] Platform:      android
+[debug] [2025-12-12T12:18:23.668Z] Node Version:  v24.9.0
+[debug] [2025-12-12T12:18:23.669Z] Time:          Fri Dec 12 2025 17:48:23 GMT+0530 (India Standard Time)
+[debug] [2025-12-12T12:18:23.669Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2025-12-12T12:18:23.681Z] >>> [apiv2][query] GET https://firebase-public.firebaseio.com/cli.json [none]
+[info] 
+     ######## #### ########  ######## ########     ###     ######  ########
+     ##        ##  ##     ## ##       ##     ##  ##   ##  ##       ##
+     ######    ##  ########  ######   ########  #########  ######  ######
+     ##        ##  ##    ##  ##       ##     ## ##     ##       ## ##
+     ##       #### ##     ## ######## ########  ##     ##  ######  ########
+
+You're about to initialize a Firebase project in this directory:
+
+  /storage/emulated/0/Mani
+
+Before we get started, keep in mind:
+
+  * You are currently outside your home directory
+
+[debug] [2025-12-12T12:18:27.845Z] <<< [apiv2][status] GET https://firebase-public.firebaseio.com/cli.json 200
+[debug] [2025-12-12T12:18:27.847Z] <<< [apiv2][body] GET https://firebase-public.firebaseio.com/cli.json {"cloudBuildErrorAfter":1594252800000,"cloudBuildWarnAfter":1590019200000,"defaultNode10After":1594252800000,"minVersion":"3.0.5","node8DeploysDisabledAfter":1613390400000,"node8RuntimeDisabledAfter":1615809600000,"node8WarnAfter":1600128000000}
+[info] 
+=== Project Setup
+[info] 
+[info] First, let's associate this project directory with a Firebase project.
+[info] You can create multiple project aliases by running firebase use --add, 
+[info] 
+[debug] [2025-12-15T10:41:23.495Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2025-12-15T10:41:23.512Z] > authorizing via signed-in user (tteju9793@gmail.com)
+[debug] [2025-12-15T10:41:23.533Z] Checked if tokens are valid: false, expires at: 1764923393437
+[debug] [2025-12-15T10:41:23.534Z] Checked if tokens are valid: false, expires at: 1764923393437
+[debug] [2025-12-15T10:41:23.537Z] > refreshing access token with scopes: []
+[debug] [2025-12-15T10:41:23.575Z] >>> [apiv2][query] POST https://www.googleapis.com/oauth2/v3/token [none]
+[debug] [2025-12-15T10:41:23.576Z] >>> [apiv2][body] POST https://www.googleapis.com/oauth2/v3/token [omitted]
+[debug] [2025-12-15T10:41:24.182Z] <<< [apiv2][status] POST https://www.googleapis.com/oauth2/v3/token 200
+[debug] [2025-12-15T10:41:24.183Z] <<< [apiv2][body] POST https://www.googleapis.com/oauth2/v3/token [omitted]
+[debug] [2025-12-15T10:41:24.203Z] >>> [apiv2][query] GET https://firebase.googleapis.com/v1beta1/projects pageSize=100
+[debug] [2025-12-15T10:41:25.378Z] <<< [apiv2][status] GET https://firebase.googleapis.com/v1beta1/projects 200
+[debug] [2025-12-15T10:41:25.379Z] <<< [apiv2][body] GET https://firebase.googleapis.com/v1beta1/projects [omitted]
+[info] 
+=== Dataconnect Setup
+[info] i  dataconnect: ensuring required API firebasedataconnect.googleapis.com is enabled... 
+[debug] [2025-12-15T10:41:30.947Z] Checked if tokens are valid: true, expires at: 1765798883184
+[debug] [2025-12-15T10:41:30.947Z] Checked if tokens are valid: true, expires at: 1765798883184
+[info] i  dataconnect: ensuring required API sqladmin.googleapis.com is enabled... 
+[debug] [2025-12-15T10:41:30.948Z] Checked if tokens are valid: true, expires at: 1765798883184
+[debug] [2025-12-15T10:41:30.948Z] Checked if tokens are valid: true, expires at: 1765798883184
+[debug] [2025-12-15T10:41:30.949Z] >>> [apiv2][query] GET https://serviceusage.googleapis.com/v1/projects/nvxox-e7ce2/services/firebasedataconnect.googleapis.com [none]
+[debug] [2025-12-15T10:41:30.949Z] >>> [apiv2][(partial)header] GET https://serviceusage.googleapis.com/v1/projects/nvxox-e7ce2/services/firebasedataconnect.googleapis.com x-goog-quota-user=projects/nvxox-e7ce2
+[debug] [2025-12-15T10:41:30.952Z] >>> [apiv2][query] GET https://serviceusage.googleapis.com/v1/projects/nvxox-e7ce2/services/sqladmin.googleapis.com [none]
+[debug] [2025-12-15T10:41:30.953Z] >>> [apiv2][(partial)header] GET https://serviceusage.googleapis.com/v1/projects/nvxox-e7ce2/services/sqladmin.googleapis.com x-goog-quota-user=projects/nvxox-e7ce2
+[debug] [2025-12-15T10:41:32.931Z] <<< [apiv2][status] GET https://serviceusage.googleapis.com/v1/projects/nvxox-e7ce2/services/firebasedataconnect.googleapis.com 200
+[debug] [2025-12-15T10:41:32.932Z] <<< [apiv2][body] GET https://serviceusage.googleapis.com/v1/projects/nvxox-e7ce2/services/firebasedataconnect.googleapis.com [omitted]
+[warn] ⚠  dataconnect: missing required API firebasedataconnect.googleapis.com. Enabling now... 
+[debug] [2025-12-15T10:41:32.935Z] Checked if tokens are valid: true, expires at: 1765798883184
+[debug] [2025-12-15T10:41:32.935Z] Checked if tokens are valid: true, expires at: 1765798883184
+[debug] [2025-12-15T10:41:32.936Z] >>> [apiv2][query] POST https://serviceusage.googleapis.com/v1/projects/nvxox-e7ce2/services/firebasedataconnect.googleapis.com:enable [none]
+[debug] [2025-12-15T10:41:32.936Z] >>> [apiv2][(partial)header] POST https://serviceusage.googleapis.com/v1/projects/nvxox-e7ce2/services/firebasedataconnect.googleapis.com:enable x-goog-quota-user=projects/nvxox-e7ce2
+[debug] [2025-12-15T10:41:32.969Z] <<< [apiv2][status] GET https://serviceusage.googleapis.com/v1/projects/nvxox-e7ce2/services/sqladmin.googleapis.com 200
+[debug] [2025-12-15T10:41:32.969Z] <<< [apiv2][body] GET https://serviceusage.googleapis.com/v1/projects/nvxox-e7ce2/services/sqladmin.googleapis.com [omitted]
+[warn] ⚠  dataconnect: missing required API sqladmin.googleapis.com. Enabling now... 
+[debug] [2025-12-15T10:41:32.970Z] Checked if tokens are valid: true, expires at: 1765798883184
+[debug] [2025-12-15T10:41:32.971Z] Checked if tokens are valid: true, expires at: 1765798883184
+[debug] [2025-12-15T10:41:32.971Z] >>> [apiv2][query] POST https://serviceusage.googleapis.com/v1/projects/nvxox-e7ce2/services/sqladmin.googleapis.com:enable [none]
+[debug] [2025-12-15T10:41:32.972Z] >>> [apiv2][(partial)header] POST https://serviceusage.googleapis.com/v1/projects/nvxox-e7ce2/services/sqladmin.googleapis.com:enable x-goog-quota-user=projects/nvxox-e7ce2
+[debug] [2025-12-15T10:41:33.549Z] <<< [apiv2][status] POST https://serviceusage.googleapis.com/v1/projects/nvxox-e7ce2/services/sqladmin.googleapis.com:enable 200
+[debug] [2025-12-15T10:41:33.550Z] <<< [apiv2][body] POST https://serviceusage.googleapis.com/v1/projects/nvxox-e7ce2/services/sqladmin.googleapis.com:enable [omitted]
+[debug] [2025-12-15T10:41:34.613Z] <<< [apiv2][status] POST https://serviceusage.googleapis.com/v1/projects/nvxox-e7ce2/services/firebasedataconnect.googleapis.com:enable 200
+[debug] [2025-12-15T10:41:34.614Z] <<< [apiv2][body] POST https://serviceusage.googleapis.com/v1/projects/nvxox-e7ce2/services/firebasedataconnect.googleapis.com:enable [omitted]
+[debug] [2025-12-15T10:41:44.625Z] Checked if tokens are valid: true, expires at: 1765798883184
+[debug] [2025-12-15T10:41:44.625Z] Checked if tokens are valid: true, expires at: 1765798883184
+[debug] [2025-12-15T10:41:44.626Z] >>> [apiv2][query] GET https://firebasedataconnect.googleapis.com/v1/projects/nvxox-e7ce2/locations/-/services [none]
+[debug] [2025-12-15T10:41:47.326Z] <<< [apiv2][status] GET https://firebasedataconnect.googleapis.com/v1/projects/nvxox-e7ce2/locations/-/services 200
+[debug] [2025-12-15T10:41:47.327Z] <<< [apiv2][body] GET https://firebasedataconnect.googleapis.com/v1/projects/nvxox-e7ce2/locations/-/services {}
+[info] i  Learn more about Gemini in Firebase and how it uses your data: https://firebase.google.com/docs/gemini-in-firebase#how-gemini-in-firebase-uses-your-data 
+[debug] [2025-12-16T15:49:43.851Z] Error: setRawMode EIO
+    at ReadStream.setRawMode (node:tty:81:24)
+    at [_setRawMode] [as _setRawMode] (node:internal/readline/interface:418:18)
+    at Interface.close (node:internal/readline/interface:552:24)
+    at ReadStream.ontermend (node:internal/readline/interface:280:10)
+    at ReadStream.emit (node:events:520:35)
+    at endReadableNT (node:internal/streams/readable:1701:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)
+[error] 
+[error] Error: An unexpected error has occurred.
+[debug] [2025-12-16T15:49:43.966Z] Error: write EIO
+    at afterWriteDispatched (node:internal/stream_base_commons:159:15)
+    at writeGeneric (node:internal/stream_base_commons:150:3)
+    at Socket._writeGeneric (node:net:966:11)
+    at Socket._write (node:net:978:8)
+    at writeOrBuffer (node:internal/streams/writable:570:12)
+    at _write (node:internal/streams/writable:499:10)
+    at Writable.write (node:internal/streams/writable:508:10)
+    at Console.log (/data/data/com.termux/files/usr/lib/node_modules/firebase-tools/node_modules/winston/lib/winston/transports/console.js:87:23)
+    at Console._write (/data/data/com.termux/files/usr/lib/node_modules/firebase-tools/node_modules/winston-transport/modern.js:103:17)
+    at doWrite (/data/data/com.termux/files/usr/lib/node_modules/firebase-tools/node_modules/winston-transport/node_modules/readable-stream/lib/_stream_writable.js:390:139)
+[error] 
+[error] Error: An unexpected error has occurred.
+[debug] [2025-12-16T15:49:43.987Z] Error: write EIO
+    at afterWriteDispatched (node:internal/stream_base_commons:159:15)
+    at writeGeneric (node:internal/stream_base_commons:150:3)
+    at Socket._writeGeneric (node:net:966:11)
+    at Socket._write (node:net:978:8)
+    at writeOrBuffer (node:internal/streams/writable:570:12)
+    at _write (node:internal/streams/writable:499:10)
+    at Writable.write (node:internal/streams/writable:508:10)
+    at Console.log (/data/data/com.termux/files/usr/lib/node_modules/firebase-tools/node_modules/winston/lib/winston/transports/console.js:87:23)
+    at Console._write (/data/data/com.termux/files/usr/lib/node_modules/firebase-tools/node_modules/winston-transport/modern.js:103:17)
+    at doWrite (/data/data/com.termux/files/usr/lib/node_modules/firebase-tools/node_modules/winston-transport/node_modules/readable-stream/lib/_stream_writable.js:390:139)
+[error] 
+[error] Error: An unexpected error has occurred.
+[debug] [2025-12-16T15:49:44.001Z] Error: write EIO
+    at afterWriteDispatched (node:internal/stream_base_commons:159:15)
+    at writeGeneric (node:internal/stream_base_commons:150:3)
+    at Socket._writeGeneric (node:net:966:11)
+    at Socket._write (node:net:978:8)
+    at writeOrBuffer (node:internal/streams/writable:570:12)
+    at _write (node:internal/streams/writable:499:10)
+    at Writable.write (node:internal/streams/writable:508:10)
+    at Console.log (/data/data/com.termux/files/usr/lib/node_modules/firebase-tools/node_modules/winston/lib/winston/transports/console.js:87:23)
+    at Console._write (/data/data/com.termux/files/usr/lib/node_modules/firebase-tools/node_modules/winston-transport/modern.js:103:17)
+    at doWrite (/data/data/com.termux/files/usr/lib/node_modules/firebase-tools/node_modules/winston-transport/node_modules/readable-stream/lib/_stream_writable.js:390:139)
+[error] 
+[error] Error: An unexpected error has occurred.
+[debug] [2025-12-16T15:49:44.023Z] Error: write EIO
+    at afterWriteDispatched (node:internal/stream_base_commons:159:15)
+    at writeGeneric (node:internal/stream_base_commons:150:3)
+    at Socket._writeGeneric (node:net:966:11)
+    at Socket._write (node:net:978:8)
+    at writeOrBuffer (node:internal/streams/writable:570:12)
+    at _write (node:internal/streams/writable:499:10)
+    at Writable.write (node:internal/streams/writable:508:10)
+    at Console.log (/data/data/com.termux/files/usr/lib/node_modules/firebase-tools/node_modules/winston/lib/winston/transports/console.js:87:23)
+    at Console._write (/data/data/com.termux/files/usr/lib/node_modules/firebase-tools/node_modules/winston-transport/modern.js:103:17)
+    at doWrite (/data/data/com.termux/files/usr/lib/node_modules/firebase-tools/node_modules/winston-transport/node_modules/readable-stream/lib/_stream_writable.js:390:139)
+[error] 
+[error] Error: An unexpected error has occurred.
+[debug] [2025-12-16T15:49:44.027Z] Error: write EIO
+    at afterWriteDispatched (node:internal/stream_base_commons:159:15)
+    at writeGeneric (node:internal/stream_base_commons:150:3)
+    at Socket._writeGeneric (node:net:966:11)
+    at Socket._write (node:net:978:8)
+    at writeOrBuffer (node:internal/streams/writable:570:12)
+    at _write (node:internal/streams/writable:499:10)
+    at Writable.write (node:internal/streams/writable:508:10)
+    at Console.log (/data/data/com.termux/files/usr/lib/node_modules/firebase-tools/node_modules/winston/lib/winston/transports/console.js:87:23)
+    at Console._write (/data/data/com.termux/files/usr/lib/node_modules/firebase-tools/node_modules/winston-transport/modern.js:103:17)
+    at doWrite (/data/data/com.termux/files/usr/lib/node_modules/firebase-tools/node_modules/winston-transport/node_modules/readable-stream/lib/_stream_writable.js:390:139)
+[error] 
+[error] Error: An unexpected error has occurred.
+[debug] [2025-12-16T15:49:44.030Z] Error: write EIO
+    at afterWriteDispatched (node:internal/stream_base_commons:159:15)
+    at writeGeneric (node:internal/stream_base_commons:150:3)
+    at Socket._writeGeneric (node:net:966:11)
+    at Socket._write (node:net:978:8)
+    at writeOrBuffer (node:internal/streams/writable:570:12)
+    at _write (node:internal/streams/writable:499:10)
+    at Writable.write (node:internal/streams/writable:508:10)
+    at Console.log (/data/data/com.termux/files/usr/lib/node_modules/firebase-tools/node_modules/winston/lib/winston/transports/console.js:87:23)
+    at Console._write (/data/data/com.termux/files/usr/lib/node_modules/firebase-tools/node_modules/winston-transport/modern.js:103:17)
+    at doWrite (/data/data/com.termux/files/usr/lib/node_modules/firebase-tools/node_modules/winston-transport/node_modules/readable-stream/lib/_stream_writable.js:390:139)
+[error] 
+[error] Error: An unexpected error has occurred.
+[debug] [2025-12-16T15:49:44.041Z] Error: write EIO
+    at afterWriteDispatched (node:internal/stream_base_commons:159:15)
+    at writeGeneric (node:internal/stream_base_commons:150:3)
+    at Socket._writeGeneric (node:net:966:11)
+    at Socket._write (node:net:978:8)
+    at writeOrBuffer (node:internal/streams/writable:570:12)
+    at _write (node:internal/streams/writable:499:10)
+    at Writable.write (node:internal/streams/writable:508:10)
+    at Console.log (/data/data/com.termux/files/usr/lib/node_modules/firebase-tools/node_modules/winston/lib/winston/transports/console.js:87:23)
+    at Console._write (/data/data/com.termux/files/usr/lib/node_modules/firebase-tools/node_modules/winston-transport/modern.js:103:17)
+    at doWrite (/data/data/com.termux/files/usr/lib/node_modules/firebase-tools/node_modules/winston-transport/node_modules/readable-stream/lib/_stream_writable.js:390:139)
+[error] 
+[error] Error: An unexpected error has occurred.

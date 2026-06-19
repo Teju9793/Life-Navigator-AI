@@ -1,0 +1,707 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>Life Navigator AI — Judge-ready Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+<style>
+/* ===========================
+   Life Navigator — Full Single File
+   Option C: Cleaned, polished, judge-ready
+   =========================== */
+
+/* ---- Theme variables ---- */
+:root{
+  --bg1:#030315; --bg2:#071028;
+  --muted: rgba(232,246,255,0.82);
+  --accentA: #7be2ff;
+  --accentB: #9b7bff;
+  --accentC: #ff80d0;
+  --glass: rgba(255,255,255,0.03);
+  --card-border: rgba(255,255,255,0.04);
+  --maxwidth:1100px;
+  --radius:14px;
+}
+
+/* ---- Reset & base ---- */
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial;color:#e8f6ff;background:linear-gradient(180deg,var(--bg1),var(--bg2))}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit}
+
+/* ---- Container & typography scaling for consistent look ---- */
+.app{max-width:var(--maxwidth);margin:18px auto;padding:18px;min-height:calc(100vh - 36px);position:relative}
+html{font-size:16px}
+@media (max-width:520px){html{font-size:15px}}
+@media (max-width:360px){html{font-size:14px}}
+
+/* ---- Decorative: planets cluster slightly right-of-center + rays ---- */
+.canvas-wrap{position:fixed;inset:0;pointer-events:none;z-index:0}
+.cluster{position:fixed;left:60%;top:16vh;transform:translateX(-18%);width:460px;height:460px;z-index:0;pointer-events:none;mix-blend-mode:screen;opacity:0.95}
+.cluster .planet{position:absolute;border-radius:50%;box-shadow:0 22px 64px rgba(0,0,0,0.6), inset 0 -8px 16px rgba(0,0,0,0.25);transform-origin:center}
+.planet--1{width:140px;height:140px;left:46%;top:6%;background:linear-gradient(90deg,var(--accentA),var(--accentB));animation:spinRev 40s linear infinite}
+.planet--2{width:86px;height:86px;left:6%;top:52%;background:linear-gradient(90deg,#ffd36e,#ff914f);animation:spinRev 60s linear infinite}
+.planet--3{width:58px;height:58px;left:44%;top:78%;background:linear-gradient(90deg,#b4ffd9,#9be7ff);animation:spinRev 28s linear infinite}
+@keyframes spinRev{from{transform:rotate(0)}to{transform:rotate(-360deg)}}
+.rays{position:fixed;left:10%;bottom:6vh;width:420px;height:420px;border-radius:50%;z-index:0;opacity:0.06;background:radial-gradient(closest-side, rgba(155,123,255,0.06), transparent 45%),conic-gradient(from 0deg, rgba(255,128,208,0.02), rgba(123,226,255,0.02));pointer-events:none}
+
+/* ---- Header / nav ---- */
+.header{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.brand{font-weight:900;font-size:20px}
+.brand .accent{background:linear-gradient(90deg,var(--accentA),var(--accentB));-webkit-background-clip:text;color:transparent}
+.top-actions{display:flex;gap:8px;align-items:center}
+.fixed-back{position:fixed;left:18px;top:18px;z-index:9999;display:inline-flex;gap:10px;align-items:center;padding:10px 14px;border-radius:12px;text-decoration:none;font-weight:900;color:#04121a;background:linear-gradient(90deg,var(--accentC),var(--accentA));box-shadow:0 18px 50px rgba(155,92,255,0.18),0 6px 20px rgba(0,0,0,0.5)}
+
+/* ---- Main grid ---- */
+.main{display:grid;grid-template-columns:320px 1fr;gap:18px;align-items:start;z-index:2;position:relative}
+@media (max-width:980px){.main{grid-template-columns:1fr}}
+.card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:var(--radius);padding:14px;border:1px solid var(--card-border);box-shadow:0 26px 60px rgba(0,0,0,0.6)}
+.section-title{font-weight:800;margin-bottom:8px}
+.small{font-size:0.88rem;color:var(--muted)}
+
+/* ---- Inputs & dark selects (drop-in) ---- */
+.input, textarea, select { width:100%; padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.08); background: rgba(3,5,18,0.65); color:#e8f6ff; font-size:0.95rem; outline:none; transition:0.18s ease; }
+.input:focus, textarea:focus, select:focus { border-color: rgba(155,123,255,0.36); box-shadow: 0 0 18px rgba(155,123,255,0.18); }
+
+/* Custom dropdown arrow matching theme */
+select { -webkit-appearance:none; -moz-appearance:none; appearance:none; background-image: linear-gradient(45deg, transparent 50%, var(--accentC) 50%), linear-gradient(135deg, var(--accentA) 50%, transparent 50%), linear-gradient(to right, rgba(255,255,255,0.08), rgba(255,255,255,0.08)); background-position: calc(100% - 18px) calc(50% - 6px), calc(100% - 13px) calc(50% - 6px), calc(100% - 45px) 50%; background-size:8px 8px,8px 8px,1px 36px; background-repeat:no-repeat; padding-right:45px; cursor:pointer; }
+select::-ms-expand{display:none}
+option{background:#030515;color:#e8f6ff;padding:10px}
+select option:checked{background:rgba(123,92,255,0.25)}
+
+/* ---- Buttons ---- */
+.row{display:flex;gap:8px;align-items:center}
+.btn{padding:10px 12px;border-radius:10px;border:none;cursor:pointer;font-weight:900;background:linear-gradient(90deg,var(--accentB),var(--accentC));color:#06121a}
+.btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted);font-weight:700}
+
+/* ---- lists / tasks / cards ---- */
+.list{display:flex;flex-direction:column;gap:8px;max-height:320px;overflow:auto;padding-right:6px}
+.task{display:flex;gap:8px;align-items:flex-start;background:rgba(255,255,255,0.01);padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.02)}
+.project-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+
+/* ---- Assistant/chat styling ---- */
+.assistant-box{display:flex;flex-direction:column;gap:10px}
+.chat-window{max-height:280px;overflow:auto;background:linear-gradient(180deg, rgba(255,255,255,0.005), transparent);padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.02)}
+.msg{margin-bottom:8px;display:flex;gap:10px;align-items:flex-start}
+.msg.bot .bubble{background:linear-gradient(90deg,#081020,#0f1722);padding:10px;border-radius:12px;color:#e8f6ff;border:1px solid rgba(123,92,255,0.06)}
+.msg.user{justify-content:flex-end}
+.msg.user .bubble{background:linear-gradient(90deg,var(--accentC),var(--accentA));color:#06121a;padding:10px;border-radius:12px}
+
+/* ---- Resume Analyzer visuals ---- */
+.resume-score{display:flex;align-items:center;gap:12px;margin-top:8px}
+.score-circle{width:92px;height:92px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:20px;color:#06121a;background:conic-gradient(var(--accentA) 0deg,var(--accentB) 0deg);box-shadow:0 12px 30px rgba(0,0,0,0.45)}
+.missing-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.miss-item{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px;border-radius:8px;background:rgba(255,255,255,0.015);border:1px solid rgba(255,255,255,0.02)}
+
+/* ---- footer ---- */
+.footer{text-align:center;margin-top:14px;opacity:0.9;color:var(--muted)}
+.empty{padding:14px;border-radius:10px;border:1px dashed rgba(255,255,255,0.03);color:var(--muted)}
+.badge{padding:6px 8px;border-radius:999px;background:linear-gradient(90deg,var(--accentA),var(--accentB));color:#06121a;font-weight:900}
+
+/* ---- small screens tweaks ---- */
+@media (max-width:560px){
+  .row{flex-direction:column;align-items:stretch}
+  .score-circle{width:76px;height:76px;font-size:18px}
+}
+</style>
+</head>
+<body>
+
+<!-- Decorative elements -->
+<div class="canvas-wrap" aria-hidden="true">
+  <div class="cluster">
+    <div class="planet planet--1"></div>
+    <div class="planet planet--2"></div>
+    <div class="planet planet--3"></div>
+  </div>
+  <div class="rays"></div>
+</div>
+
+<!-- Fixed back button -->
+<a class="fixed-back" href="#home" id="homeBtn">← Home</a>
+
+<div class="app" id="appRoot" role="application" aria-label="Life Navigator AI">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="brand">Life <span class="accent">Navigator</span> <span class="accent">AI</span></div>
+    <div class="top-actions">
+      <div class="badge">Powered by NeuroChamp</div>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <div class="main">
+
+    <!-- LEFT column: Profile + Skill Gap + KPIs -->
+    <div class="card" aria-labelledby="profileTitle">
+      <div id="profileTitle" class="section-title">Student Profile</div>
+      <div class="small">Save a persistent profile to personalize everything (saved to browser).</div>
+
+      <div style="margin-top:10px">
+        <input id="name" class="input" placeholder="Name (e.g., JEON MK)" />
+        <label class="small" style="margin-top:6px">Branch</label>
+        <select id="branch" class="input">
+          <option value="software">Software / CSE</option>
+          <option value="electrical">Electrical</option>
+          <option value="mechanical">Mechanical</option>
+          <option value="civil">Civil</option>
+          <option value="chemical">Chemical</option>
+          <option value="bio">Biomedical</option>
+        </select>
+
+        <label class="small">Year • Semester</label>
+        <select id="yearSem" class="input">
+          <option value="1-1">Year 1 • Sem 1</option>
+          <option value="1-2">Year 1 • Sem 2</option>
+          <option value="2-1">Year 2 • Sem 1</option>
+          <option value="2-2">Year 2 • Sem 2</option>
+          <option value="3-1">Year 3 • Sem 1</option>
+          <option value="3-2">Year 3 • Sem 2</option>
+          <option value="4-1">Year 4 • Sem 1</option>
+          <option value="4-2">Year 4 • Sem 2</option>
+        </select>
+
+        <label class="small">Skills known (comma separated)</label>
+        <input id="skillsKnown" class="input" placeholder="e.g., C, HTML, CSS, Git" />
+
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button class="btn" id="saveProfileBtn">Save Profile</button>
+          <button class="btn ghost" id="loadProfileBtn">Load</button>
+        </div>
+      </div>
+
+      <hr style="border:none;height:12px" />
+
+      <div class="section-title">Skill Gap Analyzer</div>
+      <div class="small">Choose a goal and run an analysis tailored to your branch.</div>
+      <select id="targetGoal" class="input" style="margin-top:8px">
+        <option value="internship">Internship</option>
+        <option value="placement">Placement</option>
+        <option value="projects">Portfolio / Projects</option>
+        <option value="research">Higher studies / Research</option>
+      </select>
+
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn" id="analyzeBtn">Analyze Skill Gap</button>
+        <button class="btn ghost" id="clearAnalysisBtn">Clear</button>
+      </div>
+
+      <div id="gapResult" style="margin-top:10px"></div>
+
+      <div style="margin-top:12px" class="kpi">
+        <div class="box">Saved Roadmaps: <span id="kRoadmaps">0</span></div>
+        <div class="box">Saved Projects: <span id="kProjects">0</span></div>
+        <div class="box">Feedbacks: <span id="kFeedback">0</span></div>
+      </div>
+    </div>
+
+    <!-- RIGHT column: features -->
+    <div style="display:flex;flex-direction:column;gap:12px;">
+
+      <!-- Roadmap builder -->
+      <div class="card" id="roadmapCard">
+        <div class="section-title">Roadmap Builder — editable 8 semesters</div>
+        <div class="small">Apply a branch preset or generate a blank 8-sem plan. Edit tasks inline and export for judges.</div>
+
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+          <select id="presetSelect" class="input" style="max-width:260px">
+            <option value="">— Choose preset —</option>
+            <option value="webdev">Web Dev — Full-stack (Software)</option>
+            <option value="iot">IoT — Embedded (Electrical)</option>
+            <option value="mechanical">Automation (Mechanical)</option>
+            <option value="civil">Structural (Civil)</option>
+          </select>
+          <button class="btn" id="applyPresetBtn">Apply Preset</button>
+          <button class="btn ghost" id="generateEmptyBtn">Generate Blank 8-sem</button>
+          <button class="btn ghost" id="exportRoadmapBtn">Export Roadmap</button>
+          <button class="btn ghost" id="importRoadmapBtn">Import Roadmap</button>
+        </div>
+
+        <div id="roadmapArea" style="margin-top:12px"></div>
+      </div>
+
+      <!-- Project Ideas -->
+      <div class="card">
+        <div class="section-title">Project Ideas Generator</div>
+        <div class="small">Choose branch & difficulty to create judge-ready project ideas (stack + steps + impact).</div>
+
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+          <select id="projBranch" class="input" style="max-width:220px">
+            <option value="software">Software</option>
+            <option value="electrical">Electrical</option>
+            <option value="mechanical">Mechanical</option>
+            <option value="civil">Civil</option>
+            <option value="chemical">Chemical</option>
+            <option value="bio">Biomedical</option>
+          </select>
+          <select id="projDifficulty" class="input" style="max-width:160px">
+            <option value="mini">Mini (2-3 weeks)</option>
+            <option value="major">Major (2-3 months)</option>
+            <option value="innovative">Innovative (R&D style)</option>
+          </select>
+          <button class="btn" id="genProjectsBtn">Generate</button>
+        </div>
+
+        <div id="projectsList" class="project-grid" style="margin-top:12px"></div>
+      </div>
+
+      <!-- Assistant -->
+      <div class="card assistant-box">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="section-title">Navigator Assistant — branch-aware</div>
+          <div class="small">Local demo AI. Replace with your backend for real AI responses (instructions below).</div>
+        </div>
+
+        <div class="chat-window" id="chatWindow" aria-live="polite"></div>
+
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <input id="assistantInput" class="input" placeholder="Ask about roadmaps, projects, or interview prep..." />
+          <button class="btn" id="assistantSendBtn">Ask</button>
+        </div>
+
+        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+          <button class="btn ghost quick" data-q="Suggest projects">Suggest projects</button>
+          <button class="btn ghost quick" data-q="Roadmap for internships">Roadmap for internships</button>
+          <button class="btn ghost quick" data-q="How to prepare for placement">Placement prep</button>
+        </div>
+      </div>
+
+      <!-- Resume builder + Analyzer -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div class="section-title">Resume Builder & AI Resume Analyzer</div>
+            <div class="small">Generate a resume and analyze for missing skills & quick improvement plan.</div>
+          </div>
+          <div class="small">Offline demo — export report for judges</div>
+        </div>
+
+        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+          <input id="resName" class="input" placeholder="Full name (for resume)" />
+          <input id="resRole" class="input" placeholder="Target role (e.g., Software Intern)" />
+        </div>
+        <textarea id="resSummary" class="input" rows="3" placeholder="Short summary / objective"></textarea>
+        <div style="display:flex;gap:8px">
+          <button class="btn" id="genResumeBtn">Generate Resume</button>
+          <button class="btn ghost" id="downloadResumeBtn">Download Resume TXT</button>
+        </div>
+        <div id="resumePreview" style="margin-top:10px" class="small"></div>
+
+        <hr style="border:none;height:12px" />
+
+        <div style="display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap">
+          <div style="flex:1;min-width:320px">
+            <div class="small" style="margin-bottom:6px">Paste resume text (or upload .txt) to analyze:</div>
+            <textarea id="resumeInput" class="input" rows="8" placeholder="Paste resume content here..."></textarea>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <input id="resumeFile" type="file" accept=".txt" style="display:inline-block" />
+              <button class="btn" id="analyzeResumeBtn">Analyze Resume</button>
+              <button class="btn ghost" id="downloadReportBtn">Download Report</button>
+            </div>
+          </div>
+
+          <div style="width:260px;min-width:220px">
+            <div class="small">Resume Match Score</div>
+            <div class="resume-score">
+              <div id="scoreCircle" class="score-circle">--</div>
+              <div style="flex:1">
+                <div id="scoreText" style="font-weight:900;font-size:18px">—</div>
+                <div class="small" id="scoreNote" style="margin-top:6px">Upload & analyze to get suggestions</div>
+              </div>
+            </div>
+
+            <div style="margin-top:12px">
+              <div class="small">Missing Skills</div>
+              <div id="missingSkills" class="missing-list"><div class="small">No analysis yet</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interview & Feedback -->
+      <div class="card" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start">
+        <div style="flex:1;min-width:260px">
+          <div class="section-title">Interview Prep — mock & checklist</div>
+          <div class="small">Use the quick question bank. Click "Mock Interview" to simulate Q&A.</div>
+          <select id="qTopic" class="input">
+            <option value="ds">Data Structures</option>
+            <option value="system">System Design (basics)</option>
+            <option value="behavioral">Behavioral</option>
+            <option value="branch">Branch-specific</option>
+          </select>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button class="btn" id="mockBtn">Mock Interview</button>
+            <button class="btn ghost" id="checklistBtn">Show Checklist</button>
+          </div>
+          <div id="mockArea" style="margin-top:8px" class="small"></div>
+        </div>
+
+        <div style="flex:1;min-width:260px">
+          <div class="section-title">Feedback Dashboard</div>
+          <div class="small">Collect judge feedback inside the app & export as JSON for submission.</div>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button class="btn" id="openFeedbackBtn">Open Feedback</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <div class="footer">© <span id="yearSpan"></span> • Life Navigator — Powered by NeuroChamp</div>
+</div>
+
+<!-- Feedback modal -->
+<div id="feedbackModal" style="display:none;position:fixed;inset:0;background:rgba(1,2,6,0.6);z-index:99999;align-items:center;justify-content:center;padding:18px">
+  <div style="max-width:720px;width:100%;background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));padding:16px;border-radius:12px;border:1px solid rgba(255,255,255,0.04)">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div style="font-weight:900">Feedback — Life Navigator</div>
+      <button id="closeFb" class="btn ghost">Close</button>
+    </div>
+    <div style="margin-top:8px" class="small">Name, rating (1-5), and comments — saved locally for demo & export.</div>
+    <input id="fbName" class="input" placeholder="Your name (or judge panel)"/>
+    <select id="fbRating" class="input">
+      <option value="5">5 — Excellent</option>
+      <option value="4">4 — Very good</option>
+      <option value="3">3 — Good</option>
+      <option value="2">2 — Fair</option>
+      <option value="1">1 — Poor</option>
+    </select>
+    <textarea id="fbMsg" class="input" rows="4" placeholder="Feedback..."></textarea>
+    <div style="display:flex;gap:8px">
+      <button class="btn" id="submitFb">Submit Feedback</button>
+      <button class="btn ghost" id="exportFb">Export JSON</button>
+    </div>
+    <div id="fbList" style="margin-top:10px;max-height:220px;overflow:auto"></div>
+  </div>
+</div>
+
+<script>
+/* ===========================
+   JavaScript: full frontend logic
+   =========================== */
+
+/* ---- Storage keys ---- */
+const KEYS = {
+  profile: 'ln_profile_prod',
+  roadmap: 'ln_roadmap_prod',
+  projects: 'ln_projects_prod',
+  feedback: 'ln_feedback_prod',
+  chat: 'ln_chat_prod'
+};
+
+/* ---- small helpers ---- */
+function save(key,obj){ localStorage.setItem(key, JSON.stringify(obj)); updateKPI(); }
+function load(key){ try{ return JSON.parse(localStorage.getItem(key)); }catch(e){ return null; } }
+function downloadFile(filename, content){ const blob = new Blob([content], {type:'text/plain'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=filename; a.click(); setTimeout(()=> URL.revokeObjectURL(a.href),6000); }
+
+/* ---- init UI references ---- */
+document.getElementById('yearSpan').textContent = new Date().getFullYear();
+const nameEl = document.getElementById('name'), branchEl = document.getElementById('branch'), yearSemEl = document.getElementById('yearSem'), skillsEl = document.getElementById('skillsKnown');
+
+/* ---- Profile Save/Load ---- */
+document.getElementById('saveProfileBtn').addEventListener('click', ()=>{
+  const profile = { name:nameEl.value.trim(), branch:branchEl.value, yearSem:yearSemEl.value, skills: skillsEl.value.split(',').map(s=>s.trim()).filter(Boolean), savedAt:Date.now() };
+  save(KEYS.profile, profile); alert('Profile saved locally');
+});
+document.getElementById('loadProfileBtn').addEventListener('click', ()=>{
+  const p = load(KEYS.profile); if(!p) return alert('No profile saved'); nameEl.value=p.name||''; branchEl.value=p.branch||'software'; yearSemEl.value=p.yearSem||'1-1'; skillsEl.value=(p.skills||[]).join(', '); alert('Profile loaded');
+});
+
+/* ---- KPI update ---- */
+function updateKPI(){
+  document.getElementById('kRoadmaps').textContent = (load(KEYS.roadmap)?.semesters?.length) ? 1 : 0;
+  document.getElementById('kProjects').textContent = (load(KEYS.projects)?.length) || 0;
+  document.getElementById('kFeedback').textContent = (load(KEYS.feedback)?.length) || 0;
+}
+updateKPI();
+
+/* ---- Skill Gap Analyzer ---- */
+const REQUIRED = {
+  software:['programming','data structure','algorithm','html','css','javascript','git','database'],
+  electrical:['c programming','circuits','microcontroller','sensors','embedded','signals','pcb'],
+  mechanical:['mechanics','cad','materials','manufacturing','mechatronics'],
+  civil:['surveying','structural','cad','concrete','materials'],
+  chemical:['chemistry','process','heat transfer','mass transfer','simulation'],
+  bio:['biology','instrumentation','signal processing','embedded']
+};
+document.getElementById('analyzeBtn').addEventListener('click', ()=>{
+  const prof = load(KEYS.profile);
+  if(!prof) return alert('Save your profile first');
+  const goal = document.getElementById('targetGoal').value;
+  const need = REQUIRED[prof.branch] || [];
+  const known = (prof.skills||[]).map(s=>s.toLowerCase());
+  const missing = need.filter(n => !known.some(k => k.includes(n.split(' ')[0]) || n.includes(k)));
+  const suggestions = [];
+  if(missing.length) suggestions.push('Missing core skills: ' + missing.join(', '));
+  if(goal==='internship') suggestions.push('Focus: 1-2 mini projects, deploy them, build resume.');
+  if(goal==='placement') suggestions.push('Focus: DSA practice (100+), 3 projects, system design basics.');
+  if(goal==='projects') suggestions.push('Focus: end-to-end projects, deployment, documentation, videos.');
+  if(goal==='research') suggestions.push('Focus: read papers, reproducibility project, connect with faculty.');
+  const res = missing.slice(0,4).map(s => `<a href="https://www.google.com/search?q=${encodeURIComponent(s + ' tutorial')}" target="_blank" rel="noreferrer">Learn ${s}</a>`).join(' • ');
+  document.getElementById('gapResult').innerHTML = `<div style="font-weight:800">${prof.name || 'Student'} — Analysis</div><div class="small" style="margin-top:6px">${suggestions.join('<br>')}</div><div style="margin-top:8px" class="small">Resources: ${res || 'No extra links'}</div>`;
+});
+
+/* ---- Roadmap builder ---- */
+const PRESETS = {
+  webdev: { title:'Web Dev Full-stack', semesters:[
+    ['Programming fundamentals','HTML & CSS','Mini projects'],
+    ['Data structures basics','Responsive UI','Git'],
+    ['Advanced JS & Node','Small fullstack','DB basics'],
+    ['React','REST APIs','Deploy app'],
+    ['DSA intermediate','Database design','Mid-size project'],
+    ['System design basics','Internship applications','Mock interviews'],
+    ['Microservices intro','CI/CD','Portfolio polish'],
+    ['Capstone product','Final interview prep','Career launch']
+  ]},
+  iot: { title:'IoT Roadmap', semesters:[
+    ['Circuits basics','C/Python','Breadboard practice'],
+    ['Digital logic','Sensors intro','Arduino projects'],
+    ['Embedded C & ESP32','Data logging','MQTT basics'],
+    ['Wireless comm','Cloud basics','Mini IoT'],
+    ['PCB basics','Power management','Prototype'],
+    ['RTOS intro','Edge ML','Internship prep'],
+    ['Validation','Scaling','Docs'],
+    ['Capstone','Deploy','Career prep']
+  ]},
+  mechanical:{ title:'Automation', semesters:[
+    ['Drawing & workshop','Mechanics I','CAD intro'],
+    ['Materials & manufacturing','2D CAD','Dynamics basics'],
+    ['Solid modeling','Controls intro','Simulation basics'],
+    ['Sensors & actuators','Mechatronics project','Fabrication'],
+    ['Robotics basics','FEA basics','Internship prep'],
+    ['Additive manufacturing','System integration','Project'],
+    ['Optimization','Field testing','Capstone planning'],
+    ['Build capstone','Testing','Placement prep']
+  ]},
+  civil:{ title:'Structural', semesters:[
+    ['Eng drawing','Mechanics','Survey basics'],
+    ['Materials & concrete','Strength of materials','CAD'],
+    ['Structural analysis I','Site visits','Design basics'],
+    ['Concrete tech','Design mini-project','BIM intro'],
+    ['Steel structures','Soil basics','Internship prep'],
+    ['Advanced design','Construction management','Project'],
+    ['Seismic & safety','3D modeling','Capstone planning'],
+    ['Capstone & docs','Placement prep','Industry outreach']
+  ]}
+};
+
+let roadmap = load(KEYS.roadmap) || null;
+const roadmapArea = document.getElementById('roadmapArea');
+
+function renderRoadmap(){
+  roadmapArea.innerHTML = '';
+  if(!roadmap || !roadmap.semesters){ roadmapArea.innerHTML = '<div class="empty">No roadmap yet. Apply a preset or generate blank 8-semesters.</div>'; return; }
+  roadmap.semesters.forEach((sem, idx) => {
+    const card = document.createElement('div'); card.className='card'; card.style.marginBottom='10px';
+    card.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center">
+      <div style="font-weight:800">Semester ${idx+1} — ${sem.title || ''}</div>
+      <div style="display:flex;gap:8px">
+        <button class="btn ghost" data-dup="${idx}">Duplicate</button>
+        <button class="btn ghost" data-del="${idx}">Delete</button>
+      </div></div>
+      <div class="list" id="list-${idx}" style="margin-top:8px"></div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <input id="newtask-${idx}" class="input" placeholder="New task for Semester ${idx+1}" />
+        <button class="btn" data-add="${idx}">Add</button>
+      </div>`;
+    roadmapArea.appendChild(card);
+    const listEl = card.querySelector('#list-'+idx);
+    (sem.tasks||[]).forEach((t, tidx) => {
+      const tdiv = document.createElement('div'); tdiv.className='task';
+      tdiv.innerHTML = `<input type="checkbox" ${t.done?'checked':''} data-check="${idx}-${tidx}" /><div contenteditable="true" data-edit="${idx}-${tidx}" class="desc">${t.text}</div><button class="btn ghost" data-rem="${idx}-${tidx}">✕</button>`;
+      listEl.appendChild(tdiv);
+    });
+  });
+  // wire events
+  document.querySelectorAll('[data-add]').forEach(b=>b.onclick = ()=>{
+    const s = +b.getAttribute('data-add'), val = document.getElementById('newtask-'+s).value.trim();
+    if(!val) return alert('Add a task');
+    roadmap.semesters[s].tasks.push({ text: val, done:false });
+    save(KEYS.roadmap, roadmap); renderRoadmap();
+  });
+  document.querySelectorAll('[data-rem]').forEach(b => b.onclick = ()=>{
+    const [s,t] = b.getAttribute('data-rem').split('-').map(Number);
+    roadmap.semesters[s].tasks.splice(t,1); save(KEYS.roadmap, roadmap); renderRoadmap();
+  });
+  document.querySelectorAll('[data-check]').forEach(cb => cb.onchange = ()=>{
+    const [s,t] = cb.getAttribute('data-check').split('-').map(Number);
+    roadmap.semesters[s].tasks[t].done = cb.checked; save(KEYS.roadmap, roadmap); updateKPI();
+  });
+  document.querySelectorAll('[data-dup]').forEach(b => b.onclick = ()=>{
+    const idx = +b.getAttribute('data-dup'); const copy = JSON.parse(JSON.stringify(roadmap.semesters[idx])); roadmap.semesters.splice(idx+1,0,copy); save(KEYS.roadmap, roadmap); renderRoadmap();
+  });
+  document.querySelectorAll('[data-del]').forEach(b => b.onclick = ()=>{
+    const idx = +b.getAttribute('data-del'); if(confirm('Remove this semester?')){ roadmap.semesters.splice(idx,1); save(KEYS.roadmap, roadmap); renderRoadmap(); }
+  });
+  document.querySelectorAll('[data-edit]').forEach(el => el.onblur = ()=> {
+    const [s,t] = el.getAttribute('data-edit').split('-').map(Number); roadmap.semesters[s].tasks[t].text = el.innerText.trim(); save(KEYS.roadmap, roadmap);
+  });
+}
+
+document.getElementById('applyPresetBtn').addEventListener('click', ()=>{
+  const key = document.getElementById('presetSelect').value; if(!key) return alert('Pick a preset');
+  const p = PRESETS[key];
+  roadmap = { title: p.title, semesters: p.semesters.map(arr=>({ title:arr[0].slice(0,24), tasks: arr.map(t => ({ text:t, done:false })) })) };
+  save(KEYS.roadmap, roadmap); renderRoadmap(); updateKPI();
+});
+document.getElementById('generateEmptyBtn').addEventListener('click', ()=>{
+  roadmap = { title:'Custom Roadmap', semesters: Array.from({length:8},(_,i)=>({ title:`Y${Math.floor(i/2)+1} • S${(i%2)+1}`, tasks:[] })) };
+  save(KEYS.roadmap, roadmap); renderRoadmap(); updateKPI();
+});
+document.getElementById('exportRoadmapBtn').addEventListener('click', ()=>{ if(!roadmap) return alert('No roadmap to export'); downloadFile('roadmap.json', JSON.stringify(roadmap,null,2)); });
+document.getElementById('importRoadmapBtn').addEventListener('click', ()=>{ const inp=document.createElement('input'); inp.type='file'; inp.accept='.json'; inp.onchange = e=>{ const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=ev=>{ try{ roadmap = JSON.parse(ev.target.result); save(KEYS.roadmap, roadmap); renderRoadmap(); updateKPI(); alert('Imported'); }catch(err){ alert('Invalid file'); } }; r.readAsText(f); }; inp.click(); });
+if(load(KEYS.roadmap)) { roadmap = load(KEYS.roadmap); renderRoadmap(); }
+
+/* ---- Project generator ---- */
+const templates = {
+  software:[
+    {title:'Portfolio + Blog', stack:['HTML','CSS','React','Node'], steps:['Wireframe','Build Frontend','API','Deploy'], impact:'Showcases full-stack skill'},
+    {title:'E-commerce MVP', stack:['React','Node','MongoDB'], steps:['Catalog','Cart','Checkout','Admin panel'], impact:'Good judge demo & real impact'},
+    {title:'ML microservice', stack:['Python','Flask','scikit-learn'], steps:['Collect data','Train model','Expose API','Build UI'], impact:'Research-ready demo'}
+  ],
+  electrical:[
+    {title:'IoT Weather Station', stack:['ESP32','MQTT','Grafana'], steps:['Sensors','Broker','Visualize'], impact:'Real-time IoT demo'},
+    {title:'Portable Heart Monitor', stack:['Arduino','Bluetooth','Mobile'], steps:['Prototype','Filtering','App'], impact:'Healthcare demo'}
+  ],
+  mechanical:[
+    {title:'Sorting Conveyor', stack:['Arduino','Motors','CAD'], steps:['Design','Build','Control'], impact:'Automation demo'}
+  ]
+};
+
+document.getElementById('genProjectsBtn').addEventListener('click', ()=>{
+  const branch = document.getElementById('projBranch').value; const diff = document.getElementById('projDifficulty').value;
+  const pool = templates[branch] || []; const out = document.getElementById('projectsList'); out.innerHTML = '';
+  if(!pool.length) { out.innerHTML = '<div class="small">No templates for this branch yet</div>'; return; }
+  pool.forEach(p => {
+    const el = document.createElement('div'); el.className = 'card project-card';
+    el.innerHTML = `<div style="font-weight:800">${p.title}</div><div class="small" style="margin-top:6px">Stack: ${p.stack.join(', ')}</div><div class="small" style="margin-top:6px">Steps: ${p.steps.join(' → ')}</div><div class="small" style="margin-top:6px; font-weight:700">Impact: ${p.impact}</div><div style="margin-top:8px;display:flex;gap:8px"><button class="btn" data-save='${p.title}'>Save</button><button class="btn ghost" data-export='${p.title}'>Export</button></div>`;
+    out.appendChild(el);
+  });
+  out.querySelectorAll('[data-save]').forEach(b=>b.onclick = ()=>{ const title=b.getAttribute('data-save'); const list=load(KEYS.projects)||[]; list.push({ title, branch, difficulty:diff, savedAt:Date.now() }); save(KEYS.projects, list); alert('Saved project: '+title); updateKPI(); });
+  out.querySelectorAll('[data-export]').forEach(b=>b.onclick = ()=>{ const title=b.getAttribute('data-export'); downloadFile(title.replace(/\s+/g,'_')+'.txt', 'Project: '+title); });
+});
+
+/* ---- Assistant (local) ---- */
+const chatWindow = document.getElementById('chatWindow'); const assistantInput = document.getElementById('assistantInput'); const assistantSendBtn = document.getElementById('assistantSendBtn');
+
+function appendChat(sender, text){ const div=document.createElement('div'); div.className='msg '+(sender==='user'?'user':'bot'); const b=document.createElement('div'); b.className='bubble'; b.innerHTML = text; div.appendChild(b); chatWindow.appendChild(div); chatWindow.scrollTop = chatWindow.scrollHeight; const hist = load(KEYS.chat) || []; hist.push({sender,text,t:Date.now()}); save(KEYS.chat, hist); }
+
+function botTypingAndReply(reply){ const typing=document.createElement('div'); typing.className='msg bot'; typing.innerHTML = '<div class="bubble"><em>Typing...</em></div>'; chatWindow.appendChild(typing); chatWindow.scrollTop = chatWindow.scrollHeight; setTimeout(()=>{ typing.remove(); appendChat('bot', reply); }, 700 + Math.min(2000, reply.length*10)); }
+
+function assistantReply(input){
+  const prof = load(KEYS.profile) || { branch: branchEl.value }; const b = prof.branch || branchEl.value; const t = input.toLowerCase();
+  if(t.includes('project')) return b==='software' ? 'Try: Portfolio + Blog (React/Node) → Steps: Wireframe → Build → Deploy. Impact: showcase full-stack.' : b==='electrical' ? 'Try: IoT weather station (ESP32, MQTT, Grafana) → Prototype sensors → Upload data' : 'Try a domain-specific mini project relevant to your branch.';
+  if(t.includes('roadmap')) return 'Open Roadmap Builder, choose a preset for your branch, edit semester tasks and track progress. Start with fundamentals, then projects, then internships.';
+  if(t.includes('interview')) return 'Start with DSA practice, 2-3 solid projects, then mock interviews. For higher roles, add system design basics.';
+  if(t.includes('resume')) return 'Use Resume Builder to generate a concise summary. Highlight 3 projects, measurable impact (e.g., reduced latency by 30%).';
+  return "I can suggest projects, build a semester roadmap, or give interview tips. Try: 'Suggest projects' or 'Roadmap for internships'.";
+}
+
+assistantSendBtn.addEventListener('click', ()=>{ const t=assistantInput.value.trim(); if(!t) return; appendChat('user', t); assistantInput.value=''; const reply=assistantReply(t); botTypingAndReply(reply); });
+document.querySelectorAll('.quick').forEach(b=>b.addEventListener('click', ()=>{ const q=b.getAttribute('data-q'); appendChat('user', q); const r=assistantReply(q); botTypingAndReply(r); }));
+(function(){ const hist=load(KEYS.chat)||[]; if(hist.length){ hist.forEach(m=> appendChat(m.sender, m.text)); } else { botTypingAndReply('Welcome to Life Navigator — ask me about roadmaps, projects, or interview prep.'); } })();
+
+/* ---- Resume builder ---- */
+document.getElementById('genResumeBtn').addEventListener('click', ()=>{
+  const name = document.getElementById('resName').value.trim() || (load(KEYS.profile)?.name || 'Your Name');
+  const role = document.getElementById('resRole').value.trim() || 'Target Role';
+  const summ = document.getElementById('resSummary').value.trim() || 'A motivated student...';
+  const projects = (load(KEYS.projects) || []).slice(-3).map(p=> `- ${p.title} (${p.branch})`).join('\n');
+  const resume = `${name}\n${role}\n\nSummary:\n${summ}\n\nTop Projects:\n${projects || '- Project A (describe impact)'}\n\nSkills:\n${(load(KEYS.profile)?.skills || []).join(', ')}\n\nEducation:\n- Your college • Year\n`;
+  document.getElementById('resumePreview').innerText = resume;
+});
+document.getElementById('downloadResumeBtn').addEventListener('click', ()=>{ const text = document.getElementById('resumePreview').innerText || 'Resume content not generated'; downloadFile('resume.txt', text); });
+
+/* ---- Resume Analyzer & Missing Skill Predictor (local heuristic) ---- */
+const resumeInput = document.getElementById('resumeInput'); const resumeFile = document.getElementById('resumeFile'); const analyzeResumeBtn = document.getElementById('analyzeResumeBtn'); const downloadReportBtn = document.getElementById('downloadReportBtn'); const scoreCircle = document.getElementById('scoreCircle'); const scoreText = document.getElementById('scoreText'); const scoreNote = document.getElementById('scoreNote'); const missingSkillsEl = document.getElementById('missingSkills');
+
+resumeFile.addEventListener('change', (e)=>{ const f=e.target.files[0]; if(!f) return; if(f.type && f.type !== 'text/plain'){ alert('Please upload a .txt resume'); return; } const r=new FileReader(); r.onload=ev=>{ resumeInput.value = ev.target.result; }; r.readAsText(f); });
+
+function normalizeWords(text){ return text.toLowerCase().replace(/[^\w\s+#.-]/g,' ').split(/\s+/).filter(Boolean); }
+
+function analyzeResumeText(text){
+  const prof = load(KEYS.profile) || { branch: branchEl.value }; const branch = prof.branch || branchEl.value; const required = REQUIRED[branch] || [];
+  const words = normalizeWords(text); const present = new Set(words);
+  const lines = text.split(/\n/).map(l=>l.trim()).filter(Boolean);
+  const projLines = lines.filter(l => /project|intern|internship|built|developed|deployed|engineer|research/i.test(l)).length;
+  const expLines = lines.filter(l => /year|months|internship|experience|worked|employed/i.test(l)).length;
+  const matched = [], missing = [];
+  required.forEach(req => { const token = req.split(' ')[0]; const found = Array.from(present).some(w => w.includes(token) || token.includes(w)); if(found) matched.push(req); else missing.push(req); });
+  const freq = {}; words.forEach(w => freq[w] = (freq[w]||0)+1);
+  const topKeywords = Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,18).map(x=>x[0]);
+  const skillScore = required.length ? Math.round((matched.length / required.length) * 60) : 40;
+  const projScore = Math.min(20, projLines * 6);
+  const expScore = Math.min(20, expLines * 6);
+  const total = Math.min(100, skillScore + projScore + expScore);
+  const suggested = missing.slice(0,6).map(s => ({ skill:s, action:`Learn basics of ${s}. Build a mini project demonstrating ${s}.`, resource:`https://www.google.com/search?q=${encodeURIComponent(s + ' tutorial')}` }));
+  return { branch, required, matched, missing, topKeywords, projLines, expLines, score: total, suggested, summary:`Matched ${matched.length}/${required.length} core skills` };
+}
+
+analyzeResumeBtn.addEventListener('click', ()=>{
+  const text = resumeInput.value.trim(); if(!text) return alert('Paste resume text first (or upload .txt)');
+  const result = analyzeResumeText(text);
+  const degrees = Math.round(result.score * 3.6);
+  scoreCircle.style.background = `conic-gradient(var(--accentA) ${degrees}deg, rgba(255,255,255,0.04) ${degrees}deg)`;
+  scoreCircle.innerText = result.score;
+  scoreText.innerText = `${result.score}% Match — ${result.summary}`;
+  scoreNote.innerText = `Projects detected: ${result.projLines} • Experience lines: ${result.expLines}`;
+  missingSkillsEl.innerHTML = '';
+  if(result.missing.length===0){
+    missingSkillsEl.innerHTML = `<div class="small" style="font-weight:800;color:#7ef0a4">No missing core skills detected — great!</div>`;
+  } else {
+    result.suggested.forEach(sobj => {
+      const item = document.createElement('div'); item.className='miss-item';
+      item.innerHTML = `<div style="font-weight:800">${sobj.skill}</div><div style="display:flex;gap:6px"><a href="${sobj.resource}" target="_blank" rel="noreferrer"><button class="btn">Learn</button></a><button class="btn ghost" data-action='${encodeURIComponent(JSON.stringify(sobj))}'>Plan</button></div>`;
+      missingSkillsEl.appendChild(item);
+    });
+    missingSkillsEl.querySelectorAll('[data-action]').forEach(b=> b.onclick = ()=>{
+      const obj = JSON.parse(decodeURIComponent(b.getAttribute('data-action')));
+      if(!roadmap){ roadmap = { title:'Auto roadmap', semesters: Array.from({length:8},(_,i)=>({ title:`Y${Math.floor(i/2)+1} • S${(i%2)+1}`, tasks:[] })) }; }
+      roadmap.semesters[0].tasks.push({ text: `Learn ${obj.skill} — ${obj.action}`, done:false });
+      save(KEYS.roadmap, roadmap); renderRoadmap(); alert(`${obj.skill} added to Semester 1 as a task`);
+    });
+  }
+  save(KEYS.profile + '_last_analysis', result);
+});
+
+downloadReportBtn.addEventListener('click', ()=>{
+  const analysis = load(KEYS.profile + '_last_analysis'); if(!analysis) return alert('Run analysis first');
+  let txt = `Life Navigator — Resume Analysis Report\nGenerated: ${new Date().toLocaleString()}\n\nBranch: ${analysis.branch}\nScore: ${analysis.score}%\nSummary: ${analysis.summary}\n\nMatched skills (${analysis.matched.length}):\n- ${analysis.matched.join('\n- ')}\n\nMissing skills (${analysis.missing.length}):\n- ${analysis.missing.join('\n- ')}\n\nSuggested actions:\n`;
+  analysis.suggested.forEach(s => { txt += `\n* ${s.skill}\n  Action: ${s.action}\n  Resource: ${s.resource}\n`; });
+  txt += `\nTop resume keywords:\n${analysis.topKeywords.join(', ')}\n\n(You can paste this file into your submission for judges.)`;
+  downloadFile('resume_analysis_report.txt', txt);
+});
+
+/* ---- Interview mock & checklist ---- */
+const questionBank = { ds: ['Explain difference between array and linked list.','How does quicksort work? Best and worst-case complexity?','Given a binary tree, how to traverse it in-order?'], system: ['How would you design a URL shortener? Explain storage & API design.','Design a simple chat system for 1k concurrent users – what components?'], behavioral: ['Tell me about a time you faced a challenge and how you resolved it.','Why do you want this role?'] };
+document.getElementById('mockBtn').addEventListener('click', ()=>{
+  const topic = document.getElementById('qTopic').value; const list = questionBank[topic] || (topic==='branch' ? ['Explain a branch-specific concept you learned recently'] : []); const dest = document.getElementById('mockArea'); dest.innerHTML = '';
+  list.slice(0,3).forEach((q,i)=>{ const el=document.createElement('div'); el.style.marginBottom='8px'; el.innerHTML = `<div style="font-weight:800">Q${i+1}:</div><div class="small" style="margin-top:6px">${q}</div><div style="margin-top:6px"><button class="btn" data-sim="${encodeURIComponent(q)}">Simulate Answer</button></div>`; dest.appendChild(el); });
+  dest.querySelectorAll('[data-sim]').forEach(b=>b.onclick = ()=>{ const q=decodeURIComponent(b.getAttribute('data-sim')); const reply='Sample structure: 1) short answer 2) explain steps 3) mention complexity/impact'; dest.innerHTML = `<div style="font-weight:900">Simulated Answer for: ${q}</div><div class="small" style="margin-top:8px">${reply}</div>`; });
+});
+document.getElementById('checklistBtn').addEventListener('click', ()=>{ const list=['3 Projects (deployed)','DSA: 150+ problems','Resume (1 page)','Mock Interviews: 5','System design basics']; document.getElementById('mockArea').innerHTML = '<div style="font-weight:800">Interview Checklist</div>' + list.map(l=>`<div class="small" style="margin-top:6px">• ${l}</div>`).join(''); });
+
+/* ---- Feedback modal ---- */
+const feedbackModal = document.getElementById('feedbackModal');
+document.getElementById('openFeedbackBtn').addEventListener('click', ()=>{ feedbackModal.style.display='flex'; renderFbList(); });
+document.getElementById('closeFb').addEventListener('click', ()=> feedbackModal.style.display='none');
+
+function loadFeedback(){ return load(KEYS.feedback) || []; }
+function saveFeedback(arr){ save(KEYS.feedback, arr); renderFbList(); updateKPI(); }
+function renderFbList(){ const list = loadFeedback(); const el = document.getElementById('fbList'); el.innerHTML = ''; if(!list.length){ el.innerHTML = '<div class="small">No feedback yet</div>'; return; } list.slice().reverse().forEach(f=>{ const d=document.createElement('div'); d.style.padding='8px'; d.style.border='1px solid rgba(255,255,255,0.03)'; d.style.borderRadius='8px'; d.style.marginBottom='8px'; d.innerHTML = `<div style="font-weight:800">${f.name} — ${f.rating}/5</div><div class="small" style="margin-top:6px">${f.msg}</div><div class="small" style="opacity:0.7;margin-top:6px">${new Date(f.t).toLocaleString()}</div>`; el.appendChild(d); }); }
+document.getElementById('submitFb').addEventListener('click', ()=>{ const name=document.getElementById('fbName').value.trim()||'Anonymous'; const rating=document.getElementById('fbRating').value; const msg=document.getElementById('fbMsg').value.trim(); if(!msg) return alert('Write feedback'); const arr=loadFeedback(); arr.push({ name,rating,msg,t:Date.now() }); saveFeedback(arr); document.getElementById('fbMsg').value=''; alert('Thanks for feedback'); renderFbList(); });
+document.getElementById('exportFb').addEventListener('click', ()=>{ const arr=loadFeedback(); if(!arr.length) return alert('No feedback'); downloadFile('feedback.json', JSON.stringify(arr,null,2)); });
+
+/* ---- small accessibility & keyboard ---- */
+document.getElementById('assistantInput').addEventListener('keydown', (e)=>{ if(e.key==='Enter'){ e.preventDefault(); document.getElementById('assistantSendBtn').click(); }});
+document.getElementById('resumeInput').addEventListener('keydown', (e)=>{ if(e.ctrlKey && e.key==='Enter'){ e.preventDefault(); document.getElementById('analyzeResumeBtn').click(); }});
+
+/* ---- initial load ---- */
+(function init(){ const p = load(KEYS.profile); if(p){ nameEl.value=p.name||''; branchEl.value=p.branch||'software'; yearSemEl.value=p.yearSem||'1-1'; skillsEl.value=(p.skills||[]).join(', ');} updateKPI(); console.log('Life Navigator loaded — ready for demo'); })();
+</script>
+</body>
+</html>

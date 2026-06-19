@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Life Navigator — AI Chatbot</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --bg1:#030315;
+    --bg2:#071028;
+    --accentA:#7be2ff;
+    --accentB:#ff80d0;
+    --accentC:#9b7bff;
+    --glass: rgba(255,255,255,0.04);
+    --muted: rgba(232,246,255,0.75);
+    --card-radius:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;background:linear-gradient(180deg,var(--bg1),var(--bg2));color:#e8f6ff;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+
+  /* star canvas full-screen behind everything */
+  #stars { position:fixed; inset:0; width:100%; height:100%; z-index:0; display:block; }
+
+  /* page layout */
+  .page { position:relative; z-index:2; min-height:100vh; display:flex; flex-direction:column; }
+  header.appbar {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:18px 20px; gap:12px;
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+    backdrop-filter: blur(8px);
+  }
+  .brand { font-weight:800; font-size:18px }
+  .brand .accent { background:linear-gradient(90deg,var(--accentA),var(--accentC)); -webkit-background-clip:text; color:transparent }
+
+  .actions { display:flex; gap:10px; align-items:center }
+  .btn {
+    padding:8px 14px; border-radius:12px; border:none; cursor:pointer; font-weight:800;
+    background:linear-gradient(90deg,var(--accentB),var(--accentC)); color:#06121a; box-shadow:0 10px 30px rgba(155,123,255,0.12);
+  }
+  .btn.ghost {
+    background:transparent; color:var(--muted); border:1px solid rgba(255,255,255,0.06);
+  }
+
+  /* container */
+  .wrap { display:grid; grid-template-columns: 1fr 380px; gap:20px; padding:22px; align-items:start; }
+  @media (max-width:980px){ .wrap{grid-template-columns:1fr} }
+
+  /* chat card */
+  .chat-panel {
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius: var(--card-radius); padding:14px; border:1px solid rgba(255,255,255,0.04); backdrop-filter: blur(8px);
+    height: calc(100vh - 120px); display:flex; flex-direction:column;
+    box-shadow: 0 20px 60px rgba(2,6,23,0.6);
+  }
+
+  .chat-scroll { flex:1; overflow:auto; padding:14px; display:flex; flex-direction:column; gap:10px; }
+  .msg { max-width:74%; padding:12px 14px; border-radius:12px; line-height:1.35; font-size:14px; box-shadow:0 6px 18px rgba(0,0,0,0.45) }
+  .msg.bot { background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01)); border:1px solid rgba(255,255,255,0.04); color:var(--muted); align-self:flex-start; }
+  .msg.user { background: linear-gradient(90deg,#ff9fc7,#9bb2ff); color:#06121a; align-self:flex-end; }
+  .meta { font-size:11px; opacity:0.6; margin-top:6px; }
+
+  .typing {
+    display:inline-block; width:50px; height:18px; vertical-align:middle;
+  }
+  .dot { display:inline-block; width:8px; height:8px; margin:0 3px; background:#fff; border-radius:50%; opacity:0.22; animation:twinkle 1.2s infinite; }
+  .dot:nth-child(2){ animation-delay:.12s }
+  .dot:nth-child(3){ animation-delay:.24s }
+  @keyframes twinkle { 0%{opacity:.18; transform:translateY(0)} 50%{opacity:1; transform:translateY(-4px)} 100%{opacity:.18; transform:translateY(0)} }
+
+  /* input area */
+  .composer {
+    display:flex; gap:10px; align-items:center; padding:12px; margin-top:10px;
+    border-radius:12px; background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border:1px solid rgba(255,255,255,0.03);
+  }
+  .input { flex:1; display:flex; gap:10px; align-items:center; }
+  input[type="text"] {
+    width:100%; padding:12px 14px; border-radius:10px; border:none; outline:none; background:rgba(255,255,255,0.03); color:#e8f6ff; font-size:14px;
+  }
+  .quick-suggestions { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; padding:8px 2px; }
+  .chip { padding:8px 10px; border-radius:999px; background: linear-gradient(90deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01)); border:1px solid rgba(255,255,255,0.03); font-weight:700; font-size:13px; cursor:pointer; color:var(--muted) }
+
+  /* right sidebar */
+  .sidebar {
+    height: calc(100vh - 120px);
+    border-radius: var(--card-radius); padding:14px; background: linear-gradient(180deg, rgba(255,255,255,0.015), rgba(255,255,255,0.01));
+    border:1px solid rgba(255,255,255,0.03); backdrop-filter: blur(8px); overflow:auto;
+  }
+  .side-section { margin-bottom:14px; }
+  .side-section h4 { margin:0 0 8px 0; font-size:14px }
+  .history-item { padding:10px; border-radius:10px; background: rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.03); margin-bottom:8px; font-size:13px; cursor:pointer }
+
+  /* small utilities */
+  .small { font-size:13px; color:var(--muted) }
+
+  /* responsive */
+  @media (max-width:980px){
+    .wrap{grid-template-columns:1fr}
+    .sidebar{height:auto; order:2}
+    .chat-panel{height: calc(100vh - 220px)}
+  }
+</style>
+</head>
+<body>
+
+<canvas id="stars"></canvas>
+
+<div class="page">
+  <header class="appbar">
+    <div style="display:flex;align-items:center;gap:12px">
+      <a class="btn ghost" href="Dash.html" aria-label="Back to Dashboard">← Back</a>
+      <div class="brand">Life <span class="accent">Navigator</span> <span style="opacity:.6">· AI Chat</span></div>
+    </div>
+
+    <div class="actions">
+      <button class="btn ghost" id="clearBtn" title="Clear local chat history">Clear</button>
+      <button class="btn" id="saveBtn" title="Save conversation (download)">Export</button>
+    </div>
+  </header>
+
+  <main class="wrap" role="main">
+    <!-- chat column -->
+    <section class="chat-panel" aria-label="Chat panel">
+      <div class="chat-scroll" id="chatScroll" role="log" aria-live="polite"></div>
+
+      <div class="composer" role="region" aria-label="Message composer">
+        <div class="input">
+          <input id="userInput" type="text" placeholder="Ask about roadmaps, skills, projects..." aria-label="Message input" />
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <button class="btn" id="sendBtn" aria-label="Send message">Send</button>
+        </div>
+      </div>
+
+      <div class="quick-suggestions" id="quickSuggestions" aria-hidden="false">
+        <div class="chip">Hi</div>
+        <div class="chip">Create roadmap</div>
+        <div class="chip">Project ideas</div>
+        <div class="chip">Placement tips</div>
+        <div class="chip">Study plan</div>
+      </div>
+    </section>
+
+    <!-- right sidebar -->
+    <aside class="sidebar" aria-label="Sidebar">
+      <div class="side-section">
+        <h4>How to use</h4>
+        <p class="small">Ask the bot anything about courses, projects, roadmaps, or career paths. Use quick chips for fast prompts.</p>
+      </div>
+
+      <div class="side-section">
+        <h4>Conversation history</h4>
+        <div id="historyList" aria-live="polite"></div>
+      </div>
+
+      <div class="side-section">
+        <h4>Examples</h4>
+        <div class="small">Try: "How do I start learning Data Structures?" or "Project ideas for electrical engineering"</div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script>
+/* ===== STARFIELD background (richer) ===== */
+const cvs = document.getElementById('stars'), ctx = cvs.getContext('2d');
+let W = cvs.width = innerWidth, H = cvs.height = innerHeight;
+addEventListener('resize', ()=>{ W = cvs.width = innerWidth; H = cvs.height = innerHeight; initStars(); });
+
+let stars = [], nebula = [];
+function rand(min,max){ return Math.random()*(max-min)+min; }
+function initStars(){
+  stars = []; nebula = [];
+  nebula.push({x: W*0.12, y: H*0.16, r: rand(160,320), c: 'rgba(123,226,255,0.06)'});
+  nebula.push({x: W*0.84, y: H*0.78, r: rand(200,420), c: 'rgba(155,123,255,0.04)'});
+  const cnt = Math.floor((W*H)/5000);
+  for(let i=0;i<cnt;i++){
+    stars.push({x:rand(0,W), y:rand(0,H), r:rand(0.2,1.8), a:rand(0.03,0.95), vx:rand(-0.02,0.02), tw: Math.random()>0.92});
+  }
+}
+initStars();
+function drawStars(){
+  ctx.clearRect(0,0,W,H);
+  const g = ctx.createLinearGradient(0,0,W,H);
+  g.addColorStop(0,'rgba(2,3,10,0.18)'); g.addColorStop(1,'rgba(5,8,18,0.45)');
+  ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+  nebula.forEach(n=>{ const gr = ctx.createRadialGradient(n.x,n.y,0,n.x,n.y,n.r); gr.addColorStop(0,n.c); gr.addColorStop(1,'transparent'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(n.x,n.y,n.r,0,Math.PI*2); ctx.fill(); });
+  stars.forEach(s=>{ s.x+=s.vx; if(s.x<0) s.x=W; if(s.x>W) s.x=0; if(s.tw) s.a = 0.4 + 0.6*(0.5 + 0.5*Math.sin(Date.now()/350 + s.x)); ctx.globalAlpha = Math.max(0.02, Math.min(1, s.a)); ctx.fillStyle='white'; ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,Math.PI*2); ctx.fill(); if(s.r>1.15){ ctx.globalAlpha = 0.06; ctx.beginPath(); ctx.arc(s.x,s.y,s.r*4,0,Math.PI*2); ctx.fill(); } });
+  ctx.globalAlpha = 1; requestAnimationFrame(drawStars);
+}
+drawStars();
+
+/* ===== Chat core (rule-based, replaceable with real API) ===== */
+const chatScroll = document.getElementById('chatScroll');
+const userInput = document.getElementById('userInput');
+const sendBtn = document.getElementById('sendBtn');
+const historyList = document.getElementById('historyList');
+const quickChips = document.getElementById('quickSuggestions');
+
+let convo = loadConversation(); // array of {role:'user'|'bot', text, ts}
+
+// render conversation history on load
+function renderConversation(){
+  chatScroll.innerHTML = '';
+  convo.forEach(m => renderMessage(m));
+  updateHistorySidebar();
+  chatScroll.scrollTop = chatScroll.scrollHeight;
+}
+function renderMessage(m){
+  const el = document.createElement('div');
+  el.className = 'msg ' + (m.role==='user' ? 'user' : 'bot');
+  el.innerHTML = `<div>${escapeHtml(m.text)}</div><div class="meta">${new Date(m.ts).toLocaleString()}</div>`;
+  chatScroll.appendChild(el);
+  chatScroll.scrollTop = chatScroll.scrollHeight;
+}
+
+/* add bot typing indicator */
+function showTyping(){
+  const t = document.createElement('div'); t.className = 'msg bot'; t.id='__typing';
+  t.innerHTML = `<div style="display:flex;align-items:center;gap:8px"><span class="typing"><span class="dot"></span><span class="dot"></span><span class="dot"></span></span> Life Navigator is typing...</div>`;
+  chatScroll.appendChild(t); chatScroll.scrollTop = chatScroll.scrollHeight;
+}
+function hideTyping(){ const t = document.getElementById('__typing'); if(t) t.remove(); }
+
+/* send flow */
+sendBtn.addEventListener('click', onSend);
+userInput.addEventListener('keydown', (e)=>{ if(e.key==='Enter') onSend(); });
+
+function onSend(){
+  const text = userInput.value.trim();
+  if(!text) return;
+  const userMsg = { role:'user', text, ts: new Date().toISOString() };
+  convo.push(userMsg); saveConversation(); renderMessage(userMsg);
+  userInput.value = '';
+  // respond
+  showTyping();
+  // simulate delay and then reply
+  setTimeout(async ()=>{
+    hideTyping();
+    // here: replace with call to real API if you want
+    const replyText = await botReply(text);
+    const botMsg = { role:'bot', text: replyText, ts: new Date().toISOString() };
+    convo.push(botMsg); saveConversation(); renderMessage(botMsg);
+    updateHistorySidebar();
+  }, 600 + Math.random()*700);
+}
+
+/* quick chips */
+Array.from(document.querySelectorAll('.chip')).forEach(chip=>{
+  chip.addEventListener('click', ()=>{ userInput.value = chip.innerText; userInput.focus(); });
+});
+
+/* rule-based bot (expandable) */
+async function botReply(userText){
+  const t = userText.toLowerCase();
+  // small knowledge base
+  if(t.includes('hello') || t.includes('hi') || t.includes('hey')) return "Hello Explorer! I'm Life Navigator — tell me your goal (placement/internship/project) and I'll suggest a roadmap.";
+  if(t.includes('roadmap') || t.includes('plan')) return "Start with fundamentals → Data Structures & Algorithms → Build small projects → Learn a framework → Internships & open-source contributions. Want a semester-wise plan?";
+  if(t.includes('project')) return "Pick a project by branch: Software (web app), Electrical (IoT sensor), Mechanical (automation model). Tell me your branch and I can give ideas.";
+  if(t.includes('placement') || t.includes('interview')) return "Practice DS & Algo + system design basics; build 2-3 strong projects; prepare for aptitude and behavioral rounds.";
+  if(t.includes('electrical')) return "Electrical: consider IoT projects, power system simulations, and control systems projects. I can suggest a 6-week micro-project.";
+  if(t.includes('software') || t.includes('cs')) return "Software: web + backend + data structures. Try building an API + frontend + simple CI pipeline.";
+  if(t.includes('thanks') || t.includes('thank')) return "You're welcome! Happy to help — ask anything else.";
+  // fallback small generator
+  return "That's interesting — can you give a little more detail? (for example: 'I'm in 2nd year, CS, want internships')";
+}
+
+/* ===== localStorage conversation helpers ===== */
+function saveConversation(){ try{ localStorage.setItem('ln_convo', JSON.stringify(convo)); }catch(e){ console.error(e); } }
+function loadConversation(){ try{ return JSON.parse(localStorage.getItem('ln_convo')||'[]'); }catch(e){ return []; } }
+function clearConversation(){ convo=[]; saveConversation(); renderConversation(); updateHistorySidebar(); }
+
+/* ===== history sidebar ===== */
+function updateHistorySidebar(){
+  historyList.innerHTML = '';
+  // group by user messages where next bot follows
+  const entries = convo.filter(m=>m.role==='user').slice(-20).reverse(); // show last 20 user prompts
+  entries.forEach(e=>{
+    const d = document.createElement('div'); d.className='history-item';
+    d.innerText = e.text.length>80? e.text.slice(0,78)+'...' : e.text;
+    d.title = new Date(e.ts).toLocaleString();
+    d.addEventListener('click', ()=> {
+      // prefill input and focus
+      userInput.value = e.text;
+      userInput.focus();
+      // scroll to bottom for context
+      chatScroll.scrollTop = chatScroll.scrollHeight;
+    });
+    historyList.appendChild(d);
+  });
+}
+
+/* ===== export (download JSON) ===== */
+document.getElementById('saveBtn').addEventListener('click', ()=>{
+  const blob = new Blob([JSON.stringify(convo, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'life-navigator-conversation.json';
+  document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  toast('Conversation exported');
+});
+
+/* ===== clear button ===== */
+document.getElementById('clearBtn').addEventListener('click', ()=>{
+  if(confirm('Clear local chat history?')){ clearConversation(); toast('Chat history cleared'); }
+});
+
+/* ===== small toast helper ===== */
+function toast(txt){
+  const n = document.createElement('div'); n.textContent = txt; n.style.position='fixed'; n.style.right='20px'; n.style.bottom='24px';
+  n.style.background='linear-gradient(90deg,#151826,#0f1722)'; n.style.padding='12px 16px'; n.style.borderRadius='12px'; n.style.boxShadow='0 10px 30px rgba(0,0,0,0.6)'; n.style.zIndex=9999;
+  n.style.opacity='0'; n.style.transform='translateY(8px)'; n.style.transition='opacity .18s, transform .28s';
+  document.body.appendChild(n); requestAnimationFrame(()=>{ n.style.opacity='1'; n.style.transform='translateY(0)'; });
+  setTimeout(()=>{ n.style.opacity='0'; n.style.transform='translateY(8px)'; setTimeout(()=>n.remove(),350); }, 1600);
+}
+
+/* ===== escape helper ===== */
+function escapeHtml(str){ return str.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+
+/* ===== Initialise UI ===== */
+renderConversation();
+updateHistorySidebar();
+
+/* ===== keyboard shortcut: press '/' to focus input ===== */
+addEventListener('keydown', e=>{ if(e.key==='/' && document.activeElement !== userInput){ e.preventDefault(); userInput.focus(); } });
+
+</script>
+</body>
+</html>
